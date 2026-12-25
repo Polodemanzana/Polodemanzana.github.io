@@ -1,0 +1,600 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const projects = await getCollection('projects');
+  return projects
+    .filter((project) => !project.data.draft && project.id !== 'sentinel')
+    .map((project) => ({ params: { slug: project.id }, props: { project } }));
+};
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { project } = Astro.props;
+const p = project.data;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const heroImage = p.screenshots[0]?.src ?? p.image;
+---
+
+<Base title={p.name} description={p.description}>
+  <header class="project-hero">
+    {
+      heroImage && (
+        <div class="project-hero-bg" aria-hidden="true">
+          <img src={`${base}${heroImage}`} alt="" width="1440" height="900" fetchpriority="high" decoding="async" />
+        </div>
+      )
+    }
+    <div class="project-hero-shade" aria-hidden="true"></div>
+    <div class="project-hero-grid" aria-hidden="true"></div>
+
+    <div class="container project-hero-inner">
+      <a class="back mono" href={`${base}/projects/`}>
+        <span aria-hidden="true">←</span> Project archive
+      </a>
+      <div class="hero-meta mono">
+        <span>{p.code} — {p.category}</span>
+        <span>Project file</span>
+      </div>
+      <div class="hero-title-row">
+        <h1>{p.name}</h1>
+        <p class="hero-role">
+          <span class="status">{p.status}</span>
+          <span class="mono">{p.category}</span>
+        </p>
+      </div>
+      <p class="tagline">{p.description}</p>
+      <div class="actions hero-actions">
+        {
+          p.repo && (
+            <a class="btn btn--primary" href={p.repo} rel="noopener noreferrer" target="_blank">
+              Repository on GitHub ↗
+            </a>
+          )
+        }
+        <a class="link-arrow" href={`${base}/projects/`}>
+          Back to archive <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <section class="section on-paper" aria-labelledby="overview-title">
+    <div class="container">
+      <SectionHeading
+        index="01"
+        label="Overview — Project context"
+        title="What NEXUS"
+        titleItalic="is."
+        id="overview-title"
+      />
+      <div class="overview-grid" data-reveal>
+        <div class="overview-copy">
+          {
+            p.overview.map((paragraph, i) => (
+              <p class={i === 0 ? 'overview-lead' : undefined}>{paragraph}</p>
+            ))
+          }
+          {p.contribution && <p class="contribution mono">{p.contribution}</p>}
+        </div>
+        <aside class="overview-facts" aria-label="Project facts">
+          <div>
+            <p class="mono fact-label">File</p>
+            <p>{p.code} · {p.category}</p>
+          </div>
+          <div>
+            <p class="mono fact-label">Status</p>
+            <p>{p.status}</p>
+          </div>
+          <div>
+            <p class="mono fact-label">Repository</p>
+            {
+              p.repo ? (
+                <a href={p.repo} rel="noopener noreferrer" target="_blank">github.com/Polodemanzana/Nexus ↗</a>
+              ) : (
+                <p>Not public</p>
+              )
+            }
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section on-paper parts-section" aria-labelledby="parts-title">
+    <div class="container">
+      <SectionHeading
+        index="02"
+        label="Scope — Documented areas"
+        title="What the project"
+        titleItalic="includes."
+        id="parts-title"
+        subtitle="These points come from the repository README and status document. They describe what the project documents as implemented; the desktop binary is built through the repository workflow."
+      />
+      <ol class="parts-grid" data-reveal>
+        {
+          p.highlights.map((item, i) => {
+            const [label, ...rest] = item.split(':');
+            const detail = rest.join(':').trim();
+            return (
+              <li class="part">
+                <span class="mono part-num">{String(i + 1).padStart(2, '0')}</span>
+                <div>
+                  <h3>{label}</h3>
+                  {detail && <p>{detail.charAt(0).toUpperCase() + detail.slice(1)}</p>}
+                </div>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section on-paper stack-section" aria-labelledby="stack-title">
+    <div class="container">
+      <SectionHeading
+        index="03"
+        label="Stack — Technical file"
+        title="Tools and"
+        titleItalic="delivery."
+        id="stack-title"
+      />
+      <div class="stack-grid" data-reveal>
+        <ul class="tag-list" aria-label={`Technologies in ${p.name}`}>
+          {p.tech.map((tech) => <li class="tag">{tech}</li>)}
+        </ul>
+        <p class="stack-note">
+          Local-first architecture: user data stays in a local SQLite database and data folder.
+          The interface is written in Spanish and provides dark and light themes. The repository
+          documents tests, typecheck and production build commands; the Windows installer is built
+          with the Tauri 2 workflow in GitHub Actions.
+        </p>
+      </div>
+      <p class="body-copy" data-reveal>
+        NEXUS is included in the archive as a personal project because its scope, implementation
+        status and open limits are documented. No performance claims, user numbers or release
+        metrics are published here.
+      </p>
+    </div>
+  </section>
+
+  {
+    p.screenshots.length > 0 && (
+      <section class="section media-section" aria-labelledby="shots-title">
+        <div class="container">
+          <SectionHeading
+            index="04"
+            label="Screenshots — Own captures"
+            title="Project"
+            titleItalic="screens."
+            id="shots-title"
+            subtitle="Real screenshots from the NEXUS repository. They show the empty demo library."
+          />
+          <div class="screens-grid" data-reveal>
+            {p.screenshots.map((shot) => (
+              <figure class="print shot-print">
+                <img
+                  src={`${base}${shot.src}`}
+                  alt={shot.alt}
+                  width="1440"
+                  height="900"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption><span>{p.name}</span><span>{shot.caption}</span></figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section docs-section" aria-labelledby="repo-title">
+    <div class="container">
+      <div class="repo-row" data-reveal>
+        <div>
+          <p class="mono repo-label">Repository &amp; documentation</p>
+          <h2 id="repo-title">{p.name} on GitHub.</h2>
+          <p class="repo-text">
+            The public repository contains the README, architecture documents, status notes,
+            screenshots and the packaging workflow.
+          </p>
+        </div>
+        {
+          p.repo && (
+            <a class="btn btn--primary" href={p.repo} rel="noopener noreferrer" target="_blank">
+              Open repository ↗
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .project-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--midnight-deep);
+    color: var(--paper);
+  }
+
+  .project-hero-bg {
+    position: absolute;
+    inset: 0;
+  }
+
+  .project-hero-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    opacity: 0.7;
+  }
+
+  .project-hero-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(8, 11, 15, 0.95) 0%,
+        rgba(8, 11, 15, 0.84) 52%,
+        rgba(8, 11, 15, 0.55) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(8, 11, 15, 0.5),
+        rgba(8, 11, 15, 0.4) 40%,
+        rgba(8, 11, 15, 0.97)
+      );
+  }
+
+  .project-hero-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.35;
+    background-image: linear-gradient(
+        90deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.16) calc(100% - 1px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.16) calc(100% - 1px)
+      );
+    background-size: 96px 96px, 96px 96px;
+    mask-image: linear-gradient(90deg, transparent, #000 55%, #000);
+  }
+
+  .project-hero-inner {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(3rem, 6vw, 5rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--signal-red-bright);
+  }
+
+  .hero-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-block: 1px solid rgba(233, 224, 208, 0.24);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .hero-meta span:last-child {
+    color: var(--paper-soft);
+  }
+
+  .hero-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: clamp(2rem, 4vw, 3rem);
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(3.6rem, 9vw, 7.5rem);
+    font-weight: 500;
+    line-height: 0.86;
+    letter-spacing: -0.015em;
+  }
+
+  .hero-role {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-bottom: 0.75rem;
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+  }
+
+  .tagline {
+    margin-top: var(--space-6);
+    max-width: 48rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.45rem, 2.6vw, 2rem);
+    line-height: 1.26;
+    color: var(--paper-soft);
+  }
+
+  .hero-actions {
+    margin-top: var(--space-6);
+  }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: start;
+  }
+
+  .overview-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    color: var(--fg-soft);
+    font-size: var(--text-md);
+  }
+
+  .overview-lead {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+    line-height: 1.16;
+    color: var(--fg);
+  }
+
+  .contribution {
+    margin-top: var(--space-2);
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--accent);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .overview-facts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border: 1px solid var(--hairline);
+    background: rgba(255, 250, 240, 0.35);
+  }
+
+  .overview-facts > div {
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .overview-facts > div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .fact-label {
+    margin-bottom: 0.3rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .overview-facts p:not(.fact-label) {
+    color: var(--fg);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .overview-facts a {
+    color: var(--fg);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+
+  .parts-section,
+  .stack-section {
+    padding-top: 0;
+  }
+
+  .parts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(2rem, 4vw, 3.5rem);
+    list-style: none;
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .part {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .part-num {
+    padding-top: 0.25rem;
+    font-size: var(--text-2xs);
+    color: var(--accent);
+  }
+
+  .part h3 {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .part p {
+    margin-top: 0.25rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+  }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+    padding-block: var(--space-5);
+    border-block: 1px solid var(--hairline);
+  }
+
+  .stack-note {
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+    line-height: 1.7;
+  }
+
+  .body-copy {
+    margin-top: var(--space-5);
+    max-width: 46rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+  }
+
+  .media-section {
+    background-color: var(--midnight);
+    background-image: radial-gradient(
+        ellipse 50% 60% at 90% 0%,
+        rgba(119, 149, 177, 0.12),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 45% 50% at 5% 100%,
+        rgba(185, 74, 67, 0.1),
+        transparent 70%
+      );
+    color: var(--paper);
+  }
+
+  .media-section :global(.sec-head h2) {
+    color: var(--paper);
+  }
+
+  .media-section :global(.sec-subtitle) {
+    color: var(--paper-soft);
+  }
+
+  .screens-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+  }
+
+  .shot-print:nth-child(1) {
+    transform: rotate(-1.1deg);
+  }
+
+  .shot-print:nth-child(2) {
+    transform: rotate(1deg);
+  }
+
+  .shot-print img {
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: left top;
+  }
+
+  .shot-print figcaption {
+    flex-wrap: wrap;
+  }
+
+  .docs-section {
+    background: var(--midnight-deep);
+    color: var(--paper);
+  }
+
+  .repo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 2px solid var(--signal-red-bright);
+  }
+
+  .repo-label {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .repo-row h2 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3.1rem);
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .repo-text {
+    max-width: 38rem;
+    margin-top: var(--space-3);
+    color: var(--paper-soft);
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 900px) {
+    .overview-grid,
+    .stack-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .parts-grid,
+    .screens-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .hero-meta span:last-child {
+      display: none;
+    }
+
+    .shot-print:nth-child(1),
+    .shot-print:nth-child(2) {
+      transform: none;
+    }
+  }
+</style>

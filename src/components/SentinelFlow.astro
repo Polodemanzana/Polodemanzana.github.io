@@ -1,0 +1,229 @@
+---
+interface Stage {
+  name: string;
+  tools?: string;
+  text?: string;
+}
+
+interface Props {
+  stages: Stage[];
+}
+
+const { stages } = Astro.props;
+---
+
+<figure class="flow-board" aria-labelledby="sentinel-flow-caption">
+  <figcaption id="sentinel-flow-caption" class="flow-cap mono">
+    <span>FIG. 01 — Reference workflow · 7 stages</span>
+    <span>Conceptual design · collaborative project</span>
+  </figcaption>
+
+  <ol class="flow-stages">
+    {
+      stages.map((stage, i) => (
+        <li class="flow-stage">
+          <div class="stage-head mono">
+            <span class="stage-num">{String(i + 1).padStart(2, '0')}</span>
+            <span class="stage-tools">{stage.tools}</span>
+          </div>
+          <h3>{stage.name}</h3>
+          <p>{stage.text}</p>
+        </li>
+      ))
+    }
+  </ol>
+
+  <p class="flow-note">
+    The sequence shows the intended relationship between stages. It is not a deployment order, and
+    it does not state that every stage is operational or that metrics have been measured. See
+    <a href="#status-title">Project status</a> for the documented progress.
+  </p>
+</figure>
+
+<style>
+  .flow-board {
+    margin: 0;
+    padding: clamp(1.2rem, 3vw, 2.25rem);
+    border: 1px solid rgba(119, 149, 177, 0.32);
+    border-radius: var(--radius-photo);
+    background-color: #0b0f14;
+    background-image: linear-gradient(
+        90deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.09) calc(100% - 1px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.09) calc(100% - 1px)
+      ),
+      radial-gradient(
+        ellipse 55% 75% at 88% 0%,
+        rgba(185, 74, 67, 0.15),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 60% 70% at 8% 100%,
+        rgba(119, 149, 177, 0.13),
+        transparent 70%
+      );
+    background-size: 72px 72px, 72px 72px, auto, auto;
+    color: var(--paper);
+    box-shadow: 0 26px 55px -32px rgba(0, 0, 0, 0.9);
+  }
+
+  .flow-cap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.16);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .flow-cap span:last-child {
+    color: #9a9da4;
+  }
+
+  .flow-stages {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: var(--space-5);
+    list-style: none;
+    border-top: 1px solid rgba(233, 224, 208, 0.16);
+    border-left: 1px solid rgba(233, 224, 208, 0.13);
+  }
+
+  .flow-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 11.5rem;
+    padding: var(--space-4) var(--space-5) var(--space-5) var(--space-4);
+    border-right: 1px solid rgba(233, 224, 208, 0.13);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.13);
+    background: rgba(13, 19, 26, 0.55);
+  }
+
+  .flow-stage::after {
+    content: "→";
+    position: absolute;
+    top: var(--space-4);
+    right: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: 1.2;
+    color: var(--time-blue-soft);
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  .flow-stage:nth-child(4n)::after {
+    content: "↳";
+  }
+
+  .flow-stage:last-child::after {
+    content: none;
+  }
+
+  .flow-stage:nth-child(3n + 1) {
+    box-shadow: inset 0 2px 0 rgba(119, 149, 177, 0.55);
+  }
+
+  .flow-stage:nth-child(3n + 2) {
+    box-shadow: inset 0 2px 0 rgba(185, 74, 67, 0.75);
+  }
+
+  .flow-stage:nth-child(3n) {
+    box-shadow: inset 0 2px 0 rgba(119, 149, 177, 0.55);
+  }
+
+  .stage-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .stage-num {
+    color: var(--signal-red-bright);
+  }
+
+  .stage-tools {
+    color: #8fa8bd;
+    line-height: 1.5;
+  }
+
+  .flow-stage h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2vw, 1.75rem);
+    font-weight: 500;
+    line-height: 1.02;
+    color: var(--paper);
+  }
+
+  .flow-stage p {
+    font-size: var(--text-xs);
+    line-height: 1.65;
+    color: #b9b3a8;
+  }
+
+  .flow-note {
+    margin-top: var(--space-4);
+    max-width: 48rem;
+    font-size: var(--text-2xs);
+    line-height: 1.65;
+    color: #9a9da4;
+  }
+
+  .flow-note a {
+    color: var(--time-blue-soft);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .flow-note a:hover {
+    color: var(--signal-red-bright);
+  }
+
+  @media (max-width: 1000px) {
+    .flow-stages {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .flow-stage:nth-child(4n)::after {
+      content: "→";
+    }
+
+    .flow-stage:nth-child(even)::after {
+      content: "↳";
+    }
+
+    .flow-stage:last-child::after {
+      content: none;
+    }
+
+    .flow-stage {
+      min-height: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .flow-stages {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .flow-stage::after,
+    .flow-stage:nth-child(4n)::after,
+    .flow-stage:nth-child(even)::after {
+      content: none;
+    }
+  }
+</style>

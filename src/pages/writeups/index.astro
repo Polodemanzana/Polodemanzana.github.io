@@ -1,19 +1,500 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { FIELD_NOTE_CATEGORIES } from '../../data/fieldnotes';
+import { formatNoteDate, getFieldNotes } from '../../lib/writeups';
+
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const posts = (await getCollection('writeups')).filter((p) => !p.data.draft).sort((a, b) => +b.data.date - +a.data.date);
-const fmt = new Intl.DateTimeFormat('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+const { notes, newestFirst } = await getFieldNotes();
+
+const categoryCounts = new Map<string, number>();
+for (const note of notes) {
+  categoryCounts.set(note.category, (categoryCounts.get(note.category) ?? 0) + 1);
+}
 ---
-<Base title="Write-ups" description="Write-ups técnicos de laboratorios de sistemas y ciberseguridad.">
-  <section><div class="wrap">
-    <p class="eyebrow">Write-ups</p><h2>Notas técnicas</h2>
-    {posts.length === 0 ? <p class="muted">Aún no hay artículos publicados.</p> :
-    <ul class="posts">{posts.map((p) => (
-      <li><a href={`${base}/writeups/${p.id}/`}>
-        <span class="mono muted">{fmt.format(p.data.date)} · {p.data.category}</span>
-        <h3>{p.data.title}{p.data.demo && <span class="demo">EJEMPLO</span>}</h3>
-        <p>{p.data.summary}</p></a></li>
-    ))}</ul>}
-  </div></section>
+
+<Base
+  title="Field Notes"
+  description="Field Notes: technical write-ups, lab experiments and documentation by Pol Gautier Alabarce."
+>
+  <header class="page-head">
+    <div class="page-head-bg" aria-hidden="true">
+      <img src={`${base}/img/desk.webp`} alt="" width="1392" height="752" />
+    </div>
+    <div class="page-head-shade" aria-hidden="true"></div>
+    <div class="container page-head-inner">
+      <a class="back mono" href={`${base}/`}><span aria-hidden="true">←</span> Back to the studio</a>
+      <p class="kicker">Field Notes — Technical archive</p>
+      <h1>Field <em>notes.</em></h1>
+      <p class="page-lead">
+        Research notes, lab experiments and technical write-ups. Only real work is published,
+        without confidential data or credentials.
+      </p>
+    </div>
+  </header>
+
+  <section class="section notes-section">
+    <div class="container">
+      <div class="notes-intro" data-reveal>
+        <div>
+          <p class="kicker">The notebook</p>
+          <h2>A research notebook inside the studio.</h2>
+        </div>
+        <div class="notes-lead-col">
+          <p class="notes-lead">
+            Field Notes is where I document investigations, experiments, labs and lessons learned.
+            Each entry is filed as a numbered record: category, date, tags and the evidence behind it.
+            Entries marked DRAFT are public works in progress, not completed or formally published research.
+          </p>
+          <a class="link-arrow notes-project-link" href={`${base}/projects/sentinel/`}>
+            Related project — PROJECT SENTINEL <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="cat-head mono" data-reveal>
+        <span>Index drawers — categories</span>
+        <span>{FIELD_NOTE_CATEGORIES.length} drawers</span>
+      </div>
+      <ol class="category-grid" data-reveal aria-label="Field Notes categories">
+        {
+          FIELD_NOTE_CATEGORIES.map((category) => (
+            <li class="category">
+              <span class="mono cat-code">{category.code}</span>
+              <h3>{category.label}</h3>
+              <p>{category.description}</p>
+              <span class="mono cat-count">
+                {categoryCounts.get(category.slug) ?? 0}
+                {(categoryCounts.get(category.slug) ?? 0) === 1 ? ' note' : ' notes'}
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+
+      {
+        notes.length === 0 ? (
+          <div class="empty-grid" data-reveal>
+            <div class="empty-note on-paper">
+              <header class="mono note-head">
+                <span>FIELD NOTE 000</span>
+                <span>Archive empty</span>
+              </header>
+              <p class="note-title">No field notes published yet.</p>
+              <p class="note-text">
+                Technical notes will be added progressively as experiments and labs are documented.
+                Each note will be a real write-up with its environment, procedure, evidence and
+                lessons learned.
+              </p>
+              <a class="link-arrow" href={`${base}/#archive`}>
+                Back to the archive <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+            <aside class="empty-aside" aria-label="Field Notes index status">
+              <p class="mono empty-aside-label">Field Notes — Index</p>
+              <p class="empty-aside-num" aria-hidden="true">000</p>
+              <p class="mono empty-aside-foot">0 notes published · Drawer in preparation</p>
+            </aside>
+          </div>
+        ) : (
+          <ul class="posts" data-reveal>
+            {newestFirst.map((note) => (
+              <li>
+                <a href={`${base}/writeups/${note.slug}/`}>
+                  <span class="mono post-index">{note.code}</span>
+                  <div>
+                    <span class="mono meta">
+                      {note.draft && <span class="draft-badge">DRAFT</span>}
+                      {formatNoteDate(note.date)} · {note.categoryLabel} · {note.readingMinutes} min read
+                    </span>
+                    <h2>{note.title}</h2>
+                    <p class="muted post-summary">{note.summary}</p>
+                    {note.tags.length > 0 && (
+                      <ul class="tag-list post-tags" aria-label={`Tags for ${note.title}`}>
+                        {note.tags.map((tag) => <li class="tag">{tag}</li>)}
+                      </ul>
+                    )}
+                  </div>
+                  <span class="mono post-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </section>
 </Base>
+
+<style>
+  .page-head {
+    position: relative;
+    overflow: hidden;
+    background: var(--midnight-deep);
+    color: var(--paper);
+  }
+
+  .page-head-bg {
+    position: absolute;
+    inset: 0;
+  }
+
+  .page-head-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.4;
+  }
+
+  .page-head-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(11, 13, 16, 0.92),
+      rgba(11, 13, 16, 0.55)
+    );
+  }
+
+  .page-head-inner {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(3rem, 6vw, 5rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--signal-red-bright);
+  }
+
+  h1 {
+    margin-top: var(--space-4);
+    font-family: var(--font-display);
+    font-size: clamp(3.6rem, 9vw, 7.5rem);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.015em;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--signal-red-bright);
+  }
+
+  .page-lead {
+    margin-top: var(--space-5);
+    max-width: 40rem;
+    color: var(--paper-soft);
+  }
+
+  .notes-section {
+    background-color: var(--midnight);
+    background-image: radial-gradient(
+      ellipse 55% 45% at 92% 0%,
+      rgba(119, 149, 177, 0.1),
+      transparent 70%
+    );
+  }
+
+  .notes-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(1.5rem, 5vw, 4rem);
+    align-items: end;
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .notes-intro h2 {
+    margin-top: var(--space-3);
+    max-width: 16ch;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  .notes-lead-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .notes-lead {
+    max-width: 34rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+  }
+
+  .notes-project-link {
+    font-size: var(--text-xs);
+  }
+
+  .cat-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--hairline);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 clamp(1.5rem, 3vw, 2.5rem);
+    list-style: none;
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .category {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-3);
+    row-gap: 0.3rem;
+    padding-block: var(--space-4);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .cat-code {
+    padding-top: 0.28rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.1em;
+    color: var(--signal-red-bright);
+  }
+
+  .category h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  .category p {
+    grid-column: 2;
+    color: var(--fg-soft);
+    font-size: var(--text-xs);
+    line-height: 1.6;
+  }
+
+  .cat-count {
+    grid-column: 2;
+    margin-top: 0.15rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .empty-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: center;
+  }
+
+  .empty-note {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border-radius: 2px;
+    box-shadow: 0 30px 60px -34px rgba(0, 0, 0, 0.9);
+  }
+
+  .empty-aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-left: clamp(1.5rem, 3vw, 2.5rem);
+    border-left: 1px solid var(--hairline);
+  }
+
+  .empty-aside-label {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .empty-aside-num {
+    font-family: var(--font-display);
+    font-size: clamp(5rem, 10vw, 8rem);
+    font-style: italic;
+    line-height: 0.8;
+    color: var(--fg-soft);
+  }
+
+  .empty-aside-foot {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .note-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--hairline);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .note-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+    line-height: 1.05;
+  }
+
+  .note-text {
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+  }
+
+  .posts {
+    list-style: none;
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .posts li {
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .posts a {
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 1fr) 2rem;
+    gap: var(--space-4);
+    padding-block: var(--space-5);
+    color: var(--fg);
+    text-decoration: none;
+  }
+
+  .post-index {
+    padding-top: 0.28rem;
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .meta {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .draft-badge {
+    display: inline-block;
+    margin-right: 0.45rem;
+    padding: 0.1rem 0.42rem;
+    border: 1px solid var(--signal-red-bright);
+    border-radius: 2px;
+    color: var(--signal-red-bright);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+
+  .posts h2 {
+    margin-top: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 500;
+    line-height: 1.1;
+    transition: color var(--dur-fast) var(--ease);
+  }
+
+  .posts a:hover h2 {
+    color: var(--accent);
+  }
+
+  .post-summary {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .post-tags {
+    margin-top: var(--space-3);
+  }
+
+  .post-arrow {
+    align-self: center;
+    color: var(--accent);
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  .posts a:hover .post-arrow {
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 860px) {
+    .notes-intro {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .category-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .empty-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+
+    .empty-aside {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-3) var(--space-4);
+      padding-left: 0;
+      padding-top: var(--space-5);
+      border-left: 0;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .empty-aside-num {
+      font-size: 3.2rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .category-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .posts a {
+      grid-template-columns: 3.4rem minmax(0, 1fr);
+      gap: var(--space-3);
+    }
+
+    .post-index {
+      font-size: 0.62rem;
+    }
+
+    .post-arrow {
+      display: none;
+    }
+  }
+</style>

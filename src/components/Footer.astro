@@ -1,0 +1,175 @@
+---
+import { SITE } from '../config';
+
+const year = new Date().getFullYear();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <p class="footer-kicker mono">Time / Archive — Studio 001</p>
+      <p class="footer-wordmark">
+        Pol Gautier <em>Alabarce<span class="dot">.</span></em>
+      </p>
+      <p class="footer-role mono">Cybersecurity · Blue Team · Infrastructure</p>
+    </div>
+
+    <div class="footer-grid">
+      <nav aria-label="Studio sections">
+        <p class="kicker">Index</p>
+        <ul class="footer-links">
+          <li><a href={`${base}/#studio`}>The studio</a></li>
+          <li><a href={`${base}/#about`}>About</a></li>
+          <li><a href={`${base}/#experience`}>Experience</a></li>
+          <li><a href={`${base}/#education`}>Education</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Archive sections">
+        <p class="kicker">Archive</p>
+        <ul class="footer-links">
+          <li><a href={`${base}/#toolkit`}>Toolkit</a></li>
+          <li><a href={`${base}/projects/`}>Project archive</a></li>
+          <li><a href={`${base}/homelab/`}>Homelab</a></li>
+          <li><a href={`${base}/#sentinel`}>Project Sentinel</a></li>
+          <li><a href={`${base}/#contact`}>Contact</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Channels">
+        <p class="kicker">Channels</p>
+        <ul class="footer-links">
+          <li><a href={SITE.links.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
+          <li><a href={SITE.links.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>
+          <li><a href={`mailto:${SITE.links.email}`}>{SITE.links.email}</a></li>
+        </ul>
+      </nav>
+      <div>
+        <p class="kicker">This site</p>
+        <ul class="footer-links">
+          <li><a href={`${base}/writeups/`}>Field Notes</a></li>
+          <li><a href={`${base}/projects/sentinel/`}>Sentinel dossier</a></li>
+          {SITE.links.portfolioRepo && (
+            <li><a href={SITE.links.portfolioRepo} target="_blank" rel="noopener noreferrer">Code on GitHub ↗</a></li>
+          )}
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom mono">
+      <span>© {year} {SITE.fullName}</span>
+      <span>Time / Archive · Personal portfolio</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid rgba(233, 224, 208, 0.14);
+    padding-block: clamp(3rem, 6vw, 5rem) var(--space-5);
+    background-color: var(--midnight-deep);
+    background-image: radial-gradient(
+        ellipse 60% 60% at 90% 100%,
+        rgba(185, 74, 67, 0.1),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 50% 60% at 5% 0%,
+        rgba(119, 149, 177, 0.1),
+        transparent 70%
+      );
+    color: var(--paper);
+  }
+
+  .footer-top {
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.14);
+  }
+
+  .footer-kicker {
+    margin-bottom: var(--space-4);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .footer-wordmark {
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 7.5vw, 5.75rem);
+    font-weight: 500;
+    line-height: 0.92;
+    letter-spacing: -0.01em;
+  }
+
+  .footer-wordmark em {
+    font-style: italic;
+  }
+
+  .footer-wordmark .dot {
+    color: var(--signal-red-bright);
+    font-style: normal;
+  }
+
+  .footer-role {
+    margin-top: var(--space-4);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-muted, #8e8980);
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.15fr 1.15fr;
+    gap: var(--space-6);
+    padding-block: var(--space-6);
+  }
+
+  .footer-grid .kicker {
+    margin-bottom: var(--space-4);
+    color: var(--fg-muted, #8e8980);
+  }
+
+  .footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .footer-links a {
+    color: var(--paper-soft);
+    text-decoration: none;
+  }
+
+  .footer-links a:hover {
+    color: var(--signal-red-bright);
+  }
+
+  .footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid rgba(233, 224, 208, 0.14);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-muted, #8e8980);
+  }
+
+  @media (max-width: 900px) {
+    .footer-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .footer-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+    }
+  }
+</style>

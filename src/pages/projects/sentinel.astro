@@ -1,0 +1,1397 @@
+---
+import { getEntry, getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import SentinelMap from '../../components/SentinelMap.astro';
+import SentinelFlow from '../../components/SentinelFlow.astro';
+
+const entry = await getEntry('sentinel', 'overview');
+if (!entry) {
+  throw new Error('PROJECT SENTINEL entry not found.');
+}
+
+const d = entry.data;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const draftCount = (await getCollection('writeups')).filter(
+  (post) =>
+    post.data.draft &&
+    post.data.publicDraft &&
+    !post.data.demo &&
+    post.data.tags.includes('Sentinel'),
+).length;
+const statusColumns = [
+  { title: 'Implemented', items: d.implemented, tone: 'done' },
+  { title: 'In development', items: d.inDevelopment, tone: 'wip' },
+  { title: 'Planned', items: d.planned, tone: 'next' },
+];
+const integrationPoints = [
+  {
+    code: '01',
+    title: 'APIs',
+    text: 'Tools expose different interfaces, authentication methods and data formats. Each connection has to be defined and tested instead of assumed.',
+  },
+  {
+    code: '02',
+    title: 'Integrations between tools',
+    text: 'Events, alerts, cases and indicators must keep their context when they move from one platform to another.',
+  },
+  {
+    code: '03',
+    title: 'Automation',
+    text: 'Shuffle and Python scripts are intended for bounded, repeatable steps. Consequential actions are candidates for analyst review.',
+  },
+  {
+    code: '04',
+    title: 'Controlled scenarios',
+    text: 'Planned tests run inside the isolated, authorised laboratory, with reproducible procedures and expected results.',
+  },
+  {
+    code: '05',
+    title: 'Validation',
+    text: 'A configuration is not treated as operational until its test and evidence are recorded in the repository.',
+  },
+  {
+    code: '06',
+    title: 'Evidence records',
+    text: 'Scenarios, actions and outputs are documented so that conclusions can be reviewed and repeated.',
+  },
+];
+const metrics = [
+  { code: 'M-01', name: 'Mean Time to Detect (MTTD)', text: 'Time between the controlled activity and its detection.' },
+  { code: 'M-02', name: 'Mean Time to Respond (MTTR)', text: 'Time between detection and a coordinated response step.' },
+  { code: 'M-03', name: 'Detection rate', text: 'Share of controlled scenarios that the workflow detects.' },
+  { code: 'M-04', name: 'False-positive rate', text: 'Noise produced by the detection layer in the controlled environment.' },
+];
+const rolePillars = [
+  {
+    title: 'Coordinate',
+    text: 'Keep four technical areas aligned and the shared work visible across the team.',
+  },
+  {
+    title: 'Supervise the architecture',
+    text: 'Review component boundaries, information flows and dependencies between areas.',
+  },
+  {
+    title: 'Support the team',
+    text: 'Help members investigate, configure and solve problems, and take part across areas when needed.',
+  },
+];
+---
+
+<Base
+  title="PROJECT SENTINEL"
+  description="PROJECT SENTINEL: an integrated SOC, SOAR and Kubernetes Security platform designed around Proxmox. Collaborative project of four members, in development."
+>
+  <header class="project-hero">
+    <div class="project-hero-bg" aria-hidden="true">
+      <img src={`${base}/img/sentinel.webp`} alt="" width="1392" height="752" fetchpriority="high" decoding="async" />
+    </div>
+    <div class="project-hero-shade" aria-hidden="true"></div>
+    <div class="project-hero-grid" aria-hidden="true"></div>
+
+    <div class="container project-hero-inner">
+      <a class="back mono" href={`${base}/projects/`}>
+        <span aria-hidden="true">←</span> Project archive
+      </a>
+
+      <div class="hero-meta mono" aria-hidden="true">
+        <span>Special Collection — File 001</span>
+        <span>Technical dossier</span>
+      </div>
+
+      <div class="hero-title-row">
+        <h1>
+          <span class="project-tag mono">Project</span>
+          <span class="project-name">Sentinel</span>
+        </h1>
+        <p class="hero-role">
+          <span class="status">{d.status}</span>
+          <span class="mono">Team of {d.teamSize} · Collaborative work</span>
+        </p>
+      </div>
+
+      <p class="tagline">{d.tagline}</p>
+
+      <div class="actions hero-actions">
+        <a class="btn btn--primary" href={d.repo} rel="noopener noreferrer" target="_blank">Repository on GitHub ↗</a>
+        <a class="link-arrow" href="#overview-title">
+          Read the overview <span class="arrow" aria-hidden="true">↓</span>
+        </a>
+      </div>
+
+      <dl class="facts" data-reveal>
+        <div>
+          <dt class="mono">Role</dt>
+          <dd>{d.role.title}</dd>
+        </div>
+        <div>
+          <dt class="mono">Status</dt>
+          <dd>{d.status}</dd>
+        </div>
+        <div>
+          <dt class="mono">Team</dt>
+          <dd>{d.teamSize} members · collective work</dd>
+        </div>
+        <div>
+          <dt class="mono">Areas</dt>
+          <dd>Infrastructure · SOC · SOAR · K8s</dd>
+        </div>
+      </dl>
+    </div>
+  </header>
+
+  <!-- 01 · OVERVIEW -->
+  <section class="section on-paper" aria-labelledby="overview-title">
+    <div class="container">
+      <SectionHeading
+        index="01"
+        label="Overview — Project context"
+        title="One workflow,"
+        titleItalic="four areas."
+        id="overview-title"
+      />
+      <div class="overview-layout" data-reveal>
+        <div class="overview-copy">
+          <p class="overview-lead">{d.overview[0]}</p>
+          {d.overview.slice(1).map((paragraph) => <p>{paragraph}</p>)}
+          <blockquote class="overview-quote">
+            From isolated tools to a coordinated path: detect, investigate, respond and record.
+          </blockquote>
+        </div>
+        <aside class="overview-objectives" aria-label="Project objectives">
+          <p class="col-title mono">Project objectives</p>
+          <ol class="numbered-list">
+            {
+              d.objectives.map((item, i) => (
+                <li>
+                  <span class="mono num">{String(i + 1).padStart(2, '0')}</span>
+                  <span>{item}</span>
+                </li>
+              ))
+            }
+          </ol>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · ARCHITECTURE -->
+  <section class="section session-dark" aria-labelledby="architecture-title">
+    <div class="container">
+      <SectionHeading
+        index="02"
+        label="Architecture — Reference flow"
+        title="From controlled attack"
+        titleItalic="to evidence."
+        id="architecture-title"
+        subtitle="The conceptual path that connects detection, investigation, automation and response. The diagram explains the intended relationships between stages."
+      />
+      <div data-reveal>
+        <SentinelFlow stages={d.architecture} />
+      </div>
+      <div class="arch-notes" data-reveal>
+        <div>
+          <p class="mono arch-note-label">Detection feeds investigation</p>
+          <p>Alerts from Wazuh, Suricata, Zeek and Cowrie are meant to arrive with enough context to become a case instead of an isolated notification.</p>
+        </div>
+        <div>
+          <p class="mono arch-note-label">Automation supports the analyst</p>
+          <p>Shuffle and Python scripts handle bounded, repeatable steps. Decisions that change the environment remain subject to analyst review.</p>
+        </div>
+        <div>
+          <p class="mono arch-note-label">Every stage leaves a record</p>
+          <p>Evidence and metrics close the loop, so the workflow can be reviewed, explained and repeated after each controlled scenario.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · TECHNICAL AREAS -->
+  <section class="section on-paper" aria-labelledby="areas-title">
+    <div class="container">
+      <SectionHeading
+        index="03"
+        label="Architecture — Project areas"
+        title="Four areas,"
+        titleItalic="one platform."
+        id="areas-title"
+        subtitle="The four main technical areas are collaborative team work. The tools documented in the repository are listed here; documented deployment progress is described under Project status."
+      />
+      <div data-reveal>
+        <SentinelMap areas={d.areas} crossCutting={d.crossCutting} />
+      </div>
+      <ol class="area-list" data-reveal>
+        {
+          d.areas.map((area, i) => (
+            <li class="area-row">
+              <span class="mono area-index">{String(i + 1).padStart(2, '0')}</span>
+              <div class="area-body">
+                <h3>{area.name}</h3>
+                {area.description && <p>{area.description}</p>}
+              </div>
+              <ul class="tag-list area-tech" aria-label={`Technologies in ${area.name}`}>
+                {area.technologies.map((tech) => <li class="tag">{tech}</li>)}
+              </ul>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="crosscut-grid" data-reveal>
+        {
+          d.crossCutting.map((item) => (
+            <article class="crosscut-item">
+              <p class="mono crosscut-label">Cross-cutting</p>
+              <h3>{item.name}</h3>
+              <p>{item.description}</p>
+              <ul class="tag-list" aria-label={`Technologies in ${item.name}`}>
+                {item.technologies.map((tech) => <li class="tag">{tech}</li>)}
+              </ul>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · INTEGRATION & VALIDATION -->
+  <section class="section session-dark" aria-labelledby="integration-title">
+    <div class="container">
+      <SectionHeading
+        index="04"
+        label="Integration — Validation and evidence"
+        title="The hard part is"
+        titleItalic="the connection."
+        id="integration-title"
+        subtitle="An integrated platform is more than a list of tools. Integration and validation are shared responsibilities across the four members."
+      />
+      <ol class="integration-grid" data-reveal>
+        {
+          integrationPoints.map((point) => (
+            <li class="integration-item">
+              <span class="mono integration-code">{point.code}</span>
+              <h3>{point.title}</h3>
+              <p>{point.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+
+      <div class="metrics-board" data-reveal>
+        <div class="metrics-head mono">
+          <span>Metrics the project intends to evaluate</span>
+          <span>Evaluation target · no values reported</span>
+        </div>
+        <ul class="metric-list">
+          {
+            metrics.map((metric) => (
+              <li class="metric-row">
+                <span class="mono metric-code">{metric.code}</span>
+                <div class="metric-body">
+                  <h3>{metric.name}</h3>
+                  <p>{metric.text}</p>
+                </div>
+                <span class="mono metric-state">Target only</span>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="metrics-note">
+          No metric values are published on this page. The repository records individual test
+          reports and evidence, such as the Kubernetes staging tests K8S-01 to K8S-03; those
+          records do not replace an aggregated evaluation, and the project does not present one yet.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · MY ROLE -->
+  <section class="section session-dark role-section" aria-labelledby="role-title">
+    <div class="container">
+      <SectionHeading
+        index="05"
+        label="Leadership — My role"
+        title="Technical Project Lead"
+        titleItalic="& Cybersecurity Engineer"
+        id="role-title"
+        subtitle="My contribution is transversal: I coordinate the technical work and support the four areas without claiming individual authorship of every component."
+      />
+
+      <div class="role-banner" data-reveal>
+        <div>
+          <p class="mono role-kicker">Role in PROJECT SENTINEL</p>
+          <p class="role-title">{d.role.title}</p>
+        </div>
+        <p class="mono role-fact">Collective project · {d.teamSize} members · shared authorship</p>
+      </div>
+
+      <div class="role-pillars" data-reveal>
+        {
+          rolePillars.map((pillar, i) => (
+            <div class="role-pillar">
+              <span class="mono num">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{pillar.title}</h3>
+              <p>{pillar.text}</p>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="leadership" data-reveal>
+        <div class="leadership-intro">
+          <p class="leadership-summary">{d.role.summary}</p>
+          <p class="collaboration-note">
+            PROJECT SENTINEL is a collaborative project of {d.teamSize} members. The four technical
+            areas are team work and authorship is collective. This role coordinates and supports
+            the project; it does not imply individual authorship of every tool, integration or
+            deployment.
+          </p>
+        </div>
+        <div class="leadership-lists">
+          <div>
+            <h3 class="col-title mono">What the role covers</h3>
+            <ul class="numbered-list">
+              {
+                d.role.responsibilities.map((item, i) => (
+                  <li>
+                    <span class="mono num">{String(i + 1).padStart(2, '0')}</span>
+                    <span>{item}</span>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          {
+            d.role.coordination.length > 0 && (
+              <div class="shared">
+                <h3 class="col-title mono">Shared responsibilities I help coordinate</h3>
+                <ul class="tag-list">
+                  {d.role.coordination.map((item) => <li class="tag">{item}</li>)}
+                </ul>
+                <p class="muted note">
+                  Integration, testing, validation and documentation are responsibilities shared
+                  by all four members.
+                </p>
+              </div>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · PROJECT STATUS -->
+  <section class="section on-paper" aria-labelledby="status-title">
+    <div class="container">
+      <SectionHeading
+        index="06"
+        label="Status — Documented progress"
+        title="Project status:"
+        titleItalic="in development."
+        id="status-title"
+        subtitle={`Status reviewed on ${d.statusReviewed} from the public repository documentation. The overall project remains in development.`}
+      />
+
+      <div class="status-banner" data-reveal>
+        <div>
+          <p class="mono status-kicker">Overall status</p>
+          <p class="status-value">{d.status}</p>
+        </div>
+        <p class="status-banner-note">
+          The breakdown below uses only statements documented in the public repository. The
+          "Implemented" column includes documented installation and staging validation; it does not
+          imply production deployment. Components without confirmed status stay under the general
+          project status.
+        </p>
+      </div>
+
+      <div class="status-grid" data-reveal>
+        {
+          statusColumns.map((col) => (
+            <div class={`status-col status-col--${col.tone}`}>
+              <h3 class="mono">{col.title}</h3>
+              {col.items.length > 0 ? (
+                <ul class="status-list">{col.items.map((item) => <li>{item}</li>)}</ul>
+              ) : (
+                <p class="muted status-empty">No confirmed items.</p>
+              )}
+            </div>
+          ))
+        }
+      </div>
+      <p class="status-source">
+        Sources: virtual machine inventory, Kubernetes &amp; Cloud README, test reports K8S-01 to
+        K8S-03, and service documentation in the public repository. No results are inferred for
+        components whose status is not documented.
+      </p>
+    </div>
+  </section>
+
+  <!-- 07 · DOCUMENTATION & FIELD NOTES -->
+  <section class="section session-dark" aria-labelledby="docs-title">
+    <div class="container">
+      <SectionHeading
+        index="07"
+        label="Documentation — Repository and notes"
+        title="Repository &amp;"
+        titleItalic="Field Notes."
+        id="docs-title"
+        subtitle="The public repository is the source of truth for architecture, tests and evidence. Related Field Notes are published as public drafts while they remain works in progress."
+      />
+
+      <div class="docs-layout">
+        <div class="docs-main" data-reveal>
+          <div class="docs-head mono">
+            <span>Public documentation</span>
+            <span>GitHub · main branch</span>
+          </div>
+          <ul class="docs-list">
+            {
+              d.documents.map((doc) => (
+                <li>
+                  <a href={doc.url} rel="noopener noreferrer" target="_blank">
+                    <span class="doc-label">{doc.label}</span>
+                    <span class="doc-desc">{doc.description}</span>
+                    <span class="mono doc-arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <a class="link-arrow docs-repo-link" href={d.repo} rel="noopener noreferrer" target="_blank">
+            PROJECT SENTINEL on GitHub <span class="arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <aside class="notes-panel" aria-labelledby="related-notes-title" data-reveal>
+          <p class="mono panel-label">Related Field Notes</p>
+          <h3 id="related-notes-title">Technical notes in draft.</h3>
+          {
+            draftCount > 0 ? (
+              <p>
+                {draftCount} Sentinel notes are public drafts: architecture, layered detection,
+                incident response and Kubernetes monitoring. They are marked DRAFT and remain works
+                in progress, not completed or formally published research.
+              </p>
+            ) : (
+              <p>No Sentinel Field Notes are available yet.</p>
+            )
+          }
+          <p class="muted notes-small">
+            Public drafts appear in Field Notes with a DRAFT label. The archive lists every
+            published note and intentional public draft.
+          </p>
+          <a class="btn btn--primary" href={`${base}/writeups/`}>
+            Open Field Notes archive <span aria-hidden="true">→</span>
+          </a>
+        </aside>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .project-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--midnight-deep);
+    color: var(--paper);
+  }
+
+  .project-hero-bg {
+    position: absolute;
+    inset: 0;
+  }
+
+  .project-hero-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .project-hero-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.4;
+    background-image: linear-gradient(
+        90deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.16) calc(100% - 1px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.16) calc(100% - 1px)
+      );
+    background-size: 96px 96px, 96px 96px;
+    mask-image: linear-gradient(90deg, transparent, #000 55%, #000);
+  }
+
+  .project-hero-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(8, 11, 15, 0.94) 0%,
+        rgba(8, 11, 15, 0.76) 50%,
+        rgba(8, 11, 15, 0.34) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(8, 11, 15, 0.72),
+        rgba(8, 11, 15, 0.22) 38%,
+        rgba(8, 11, 15, 0.96)
+      ),
+      radial-gradient(
+        ellipse 45% 65% at 88% 45%,
+        rgba(185, 74, 67, 0.26),
+        transparent 70%
+      );
+  }
+
+  .project-hero-inner {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(3rem, 6vw, 5rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--signal-red-bright);
+  }
+
+  .hero-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-block: 1px solid rgba(233, 224, 208, 0.24);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .hero-meta span:last-child {
+    color: var(--paper-soft);
+  }
+
+  .hero-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: clamp(2rem, 4vw, 3rem);
+  }
+
+  h1 {
+    font-weight: 500;
+    line-height: 0.86;
+    letter-spacing: -0.015em;
+  }
+
+  .project-tag {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-size: clamp(0.8rem, 1.4vw, 0.95rem);
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .project-name {
+    display: block;
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 12vw, 9.5rem);
+    font-style: italic;
+    line-height: 0.82;
+  }
+
+  .hero-role {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-bottom: 0.75rem;
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+  }
+
+  .tagline {
+    margin-top: var(--space-6);
+    max-width: 52rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.7vw, 2.15rem);
+    line-height: 1.24;
+    color: var(--paper-soft);
+  }
+
+  .hero-actions {
+    margin-top: var(--space-6);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: clamp(2.5rem, 5vw, 4rem) 0 0;
+    border-top: 1px solid rgba(233, 224, 208, 0.24);
+  }
+
+  .facts > div {
+    padding: var(--space-4) var(--space-4) 0 0;
+    border-right: 1px solid rgba(233, 224, 208, 0.18);
+  }
+
+  .facts > div + div {
+    padding-left: var(--space-4);
+  }
+
+  .facts > div:last-child {
+    border-right: 0;
+  }
+
+  .facts dt {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .facts dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--paper);
+  }
+
+  .session-dark {
+    background: var(--midnight);
+    color: var(--paper);
+  }
+
+  .col-title {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .session-dark .col-title {
+    color: var(--paper-soft);
+  }
+
+  /* Overview */
+  .overview-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: start;
+  }
+
+  .overview-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    color: var(--fg-soft);
+    font-size: var(--text-md);
+  }
+
+  .overview-copy .overview-lead {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+    line-height: 1.16;
+    color: var(--fg);
+  }
+
+  .overview-quote {
+    margin: var(--space-3) 0 0;
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.05em;
+    line-height: 1.8;
+    color: var(--fg);
+  }
+
+  .numbered-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    list-style: none;
+  }
+
+  .numbered-list li {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: baseline;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--hairline);
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+  }
+
+  .numbered-list .num {
+    font-size: var(--text-2xs);
+    color: var(--accent);
+  }
+
+  .overview-objectives .numbered-list li {
+    color: var(--fg-soft);
+  }
+
+  /* Architecture */
+  .arch-notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+    margin-top: var(--space-6);
+  }
+
+  .arch-notes > div {
+    padding-top: var(--space-4);
+    border-top: 1px solid rgba(233, 224, 208, 0.2);
+  }
+
+  .arch-note-label {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--signal-red-bright);
+  }
+
+  .arch-notes p:last-child {
+    color: var(--paper-soft);
+    font-size: var(--text-sm);
+  }
+
+  /* Technical areas */
+  .area-list {
+    list-style: none;
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .area-row {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-5);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--hairline);
+    align-items: start;
+  }
+
+  .area-index {
+    padding-top: 0.3rem;
+    font-size: var(--text-xs);
+    color: var(--accent);
+  }
+
+  .area-body h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+    font-weight: 500;
+    line-height: 1.02;
+  }
+
+  .area-body p {
+    margin-top: var(--space-2);
+    max-width: 32rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+  }
+
+  .area-tech {
+    align-content: flex-start;
+    justify-content: flex-start;
+  }
+
+  .crosscut-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+    margin-top: var(--space-6);
+  }
+
+  .crosscut-item {
+    padding: var(--space-5);
+    border: 1px solid var(--hairline);
+    border-top: 2px solid var(--accent);
+    background: rgba(255, 250, 240, 0.35);
+  }
+
+  .crosscut-label {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .crosscut-item h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 2.2vw, 1.8rem);
+    font-weight: 500;
+    line-height: 1.05;
+  }
+
+  .crosscut-item p:not(.crosscut-label) {
+    margin-top: var(--space-2);
+    margin-bottom: var(--space-4);
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+  }
+
+  /* Integration */
+  .integration-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    list-style: none;
+    border-top: 1px solid rgba(233, 224, 208, 0.2);
+    border-left: 1px solid rgba(233, 224, 208, 0.13);
+  }
+
+  .integration-item {
+    padding: var(--space-5) var(--space-5) var(--space-6) var(--space-4);
+    border-right: 1px solid rgba(233, 224, 208, 0.13);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.13);
+    background: linear-gradient(180deg, rgba(119, 149, 177, 0.08), transparent 70%);
+  }
+
+  .integration-code {
+    font-size: var(--text-2xs);
+    color: var(--signal-red-bright);
+  }
+
+  .integration-item h3 {
+    margin-top: var(--space-2);
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 2.2vw, 1.8rem);
+    font-weight: 500;
+    line-height: 1.05;
+  }
+
+  .integration-item p {
+    margin-top: var(--space-2);
+    color: var(--paper-soft);
+    font-size: var(--text-xs);
+    line-height: 1.7;
+  }
+
+  .metrics-board {
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+    border: 1px solid rgba(119, 149, 177, 0.3);
+    background: rgba(8, 12, 17, 0.55);
+  }
+
+  .metrics-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.18);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .metrics-head span:last-child {
+    color: var(--signal-red-bright);
+  }
+
+  .metric-list {
+    list-style: none;
+  }
+
+  .metric-row {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    gap: var(--space-4);
+    align-items: baseline;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.12);
+  }
+
+  .metric-code {
+    font-size: var(--text-2xs);
+    color: var(--time-blue-soft);
+  }
+
+  .metric-body h3 {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--paper);
+  }
+
+  .metric-body p {
+    margin-top: 0.2rem;
+    color: #b9b3a8;
+    font-size: var(--text-xs);
+  }
+
+  .metric-state {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #9a9da4;
+    white-space: nowrap;
+  }
+
+  .metrics-note {
+    padding: var(--space-4) var(--space-5);
+    color: #9a9da4;
+    font-size: var(--text-xs);
+    line-height: 1.7;
+  }
+
+  /* My role */
+  .role-section {
+    background-color: var(--midnight-deep);
+    background-image: radial-gradient(
+        ellipse 50% 55% at 92% 8%,
+        rgba(185, 74, 67, 0.13),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 45% 50% at 4% 95%,
+        rgba(119, 149, 177, 0.11),
+        transparent 70%
+      );
+    border-top: 1px solid rgba(233, 224, 208, 0.1);
+  }
+
+  .role-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 2px solid var(--signal-red-bright);
+  }
+
+  .role-kicker {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .role-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+    line-height: 1.02;
+    color: var(--paper);
+  }
+
+  .role-fact {
+    padding-bottom: 0.4rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #9a9da4;
+  }
+
+  .role-pillars {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.16);
+  }
+
+  .role-pillar .num {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    color: var(--signal-red-bright);
+  }
+
+  .role-pillar h3 {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--paper);
+  }
+
+  .role-pillar p {
+    margin-top: var(--space-2);
+    color: #b9b3a8;
+    font-size: var(--text-sm);
+    line-height: 1.65;
+  }
+
+  .leadership {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: start;
+  }
+
+  .leadership-intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .leadership-summary {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 2.7vw, 2.2rem);
+    line-height: 1.2;
+    color: var(--paper);
+  }
+
+  .collaboration-note {
+    padding-left: var(--space-4);
+    border-left: 1px solid rgba(233, 224, 208, 0.3);
+    color: #9a9da4;
+    font-size: var(--text-sm);
+    line-height: 1.7;
+  }
+
+  .leadership-lists {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .leadership .numbered-list li {
+    color: var(--paper-soft);
+    font-size: var(--text-sm);
+    border-bottom-color: rgba(233, 224, 208, 0.14);
+  }
+
+  .leadership .numbered-list .num {
+    color: var(--signal-red-bright);
+  }
+
+  .shared .tag {
+    border-color: rgba(233, 224, 208, 0.24);
+    color: var(--paper-soft);
+  }
+
+  .note {
+    margin-top: var(--space-3);
+    font-size: var(--text-xs);
+    line-height: 1.65;
+  }
+
+  /* Status */
+  .status-banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+    margin-bottom: var(--space-6);
+    padding: var(--space-5) var(--space-6);
+    border-left: 2px solid var(--accent);
+    background: rgba(255, 250, 240, 0.4);
+  }
+
+  .status-kicker {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .status-value {
+    font-family: var(--font-display);
+    font-size: clamp(2.3rem, 5.2vw, 4.2rem);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: 0.01em;
+    color: var(--accent);
+  }
+
+  .status-banner-note {
+    max-width: 46rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+  }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  .status-col {
+    padding-top: var(--space-4);
+    border-top: 2px solid var(--hairline-strong);
+  }
+
+  .status-col--done {
+    border-top-color: var(--time-blue);
+  }
+
+  .status-col--wip {
+    border-top-color: var(--accent);
+  }
+
+  .status-col h3 {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg);
+  }
+
+  .status-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    list-style: "-  ";
+    padding-left: 1rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .status-list li::marker {
+    color: var(--accent);
+  }
+
+  .status-empty {
+    font-size: var(--text-sm);
+  }
+
+  .status-source {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--hairline);
+    color: var(--fg-muted);
+    font-size: var(--text-xs);
+    line-height: 1.7;
+  }
+
+  /* Docs and notes */
+  .docs-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+  }
+
+  .docs-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.18);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .docs-head span:last-child {
+    color: #9a9da4;
+  }
+
+  .docs-list {
+    list-style: none;
+  }
+
+  .docs-list li {
+    border-bottom: 1px solid rgba(233, 224, 208, 0.13);
+  }
+
+  .docs-list a {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) 1.5rem;
+    gap: var(--space-4);
+    align-items: baseline;
+    padding-block: var(--space-3);
+    color: var(--paper);
+    text-decoration: none;
+  }
+
+  .docs-list a:hover .doc-label {
+    color: var(--signal-red-bright);
+  }
+
+  .doc-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--paper);
+    transition: color var(--dur-fast) var(--ease);
+  }
+
+  .doc-desc {
+    color: #b9b3a8;
+    font-size: var(--text-xs);
+    line-height: 1.6;
+  }
+
+  .doc-arrow {
+    font-size: var(--text-xs);
+    color: var(--signal-red-bright);
+  }
+
+  .docs-repo-link {
+    margin-top: var(--space-5);
+  }
+
+  .notes-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: clamp(1.5rem, 3vw, 2.2rem);
+    border: 1px solid rgba(119, 149, 177, 0.34);
+    border-top: 2px solid var(--signal-red-bright);
+    background: rgba(8, 12, 17, 0.55);
+  }
+
+  .panel-label {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .notes-panel h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 2.6vw, 2.05rem);
+    font-weight: 500;
+    line-height: 1.08;
+  }
+
+  .notes-panel p {
+    color: var(--paper-soft);
+    font-size: var(--text-sm);
+  }
+
+  .notes-panel .notes-small {
+    color: #9a9da4;
+    font-size: var(--text-xs);
+    line-height: 1.65;
+  }
+
+  @media (max-width: 960px) {
+    .overview-layout,
+    .leadership,
+    .docs-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .arch-notes,
+    .integration-grid,
+    .role-pillars {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .facts > div:nth-child(2) {
+      border-right: 0;
+    }
+
+    .facts > div:nth-child(3),
+    .facts > div:nth-child(4) {
+      border-top: 1px solid rgba(233, 224, 208, 0.18);
+      padding-top: var(--space-4);
+    }
+
+    .facts > div:nth-child(3) {
+      padding-left: 0;
+    }
+
+    .area-row {
+      grid-template-columns: 2.5rem minmax(0, 1fr);
+    }
+
+    .area-tech {
+      grid-column: 2;
+    }
+
+    .status-banner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .status-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .crosscut-grid,
+    .arch-notes,
+    .integration-grid,
+    .role-pillars {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .hero-meta span:last-child {
+      display: none;
+    }
+
+    .area-row {
+      gap: var(--space-3);
+    }
+
+    .metric-row {
+      grid-template-columns: 2.8rem minmax(0, 1fr);
+    }
+
+    .metric-state {
+      grid-column: 2;
+    }
+
+    .docs-list a {
+      grid-template-columns: minmax(0, 1fr) 1.2rem;
+      gap: var(--space-2) var(--space-3);
+    }
+
+    .doc-desc {
+      grid-column: 1;
+    }
+
+    .doc-arrow {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .facts > div {
+      padding-right: var(--space-3);
+    }
+
+    .facts > div + div {
+      padding-left: var(--space-3);
+    }
+
+    .facts > div:nth-child(3) {
+      padding-left: 0;
+    }
+  }
+</style>

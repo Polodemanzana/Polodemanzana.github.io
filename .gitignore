@@ -7,3 +7,22 @@ dist/
 *.key
 .DS_Store
 npm-debug.log*
+
+# Local audit reports and QA screenshots (not part of the published site)
+.freebuff/
+screenshots/
+
+# Internal drafts/templates and local preview tooling (kept locally, not in the public repo)
+src/content/writeups/ejemplo-analisis-logs.md
+src/content/projects/ejemplo-active-directory.md
+src/content/projects/honeypot-ids-ips.md
+src/pages/writeups/preview/
+
+# Local tooling and temporary files
+*.log
+*.tmp
+*.swp
+*~
+.vscode/
+.idea/
+Thumbs.db

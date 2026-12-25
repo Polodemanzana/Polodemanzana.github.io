@@ -1,0 +1,23 @@
+---
+interface Props {
+  index: string;
+  label?: string;
+  title: string;
+  titleItalic?: string;
+  subtitle?: string;
+  id?: string;
+}
+
+const { index, label, title, titleItalic, subtitle, id } = Astro.props;
+---
+
+<header class="sec-head" data-reveal>
+  <span class="sec-index" aria-hidden="true">{index}</span>
+  <div>
+    {label && <span class="sec-label">{label}</span>}
+    <h2 id={id}>
+      {title}{titleItalic && <em> {titleItalic}</em>}
+    </h2>
+    {subtitle && <p class="sec-subtitle">{subtitle}</p>}
+  </div>
+</header>

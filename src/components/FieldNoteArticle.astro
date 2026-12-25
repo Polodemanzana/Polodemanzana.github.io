@@ -1,0 +1,1015 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { formatNoteDate, getFieldNotes, type FieldNote } from '../lib/writeups';
+
+interface Props {
+  note: FieldNote;
+  preview?: boolean;
+}
+
+const { note, preview = false } = Astro.props;
+
+const entry = await getEntry('writeups', note.slug);
+if (!entry) {
+  throw new Error(`Field note ${note.slug} not found.`);
+}
+const { Content, headings } = await render(entry);
+const toc = headings.filter((heading) => heading.depth === 2);
+
+let newer: FieldNote | null = null;
+let older: FieldNote | null = null;
+if (!preview) {
+  const { newestFirst } = await getFieldNotes();
+  const index = newestFirst.findIndex((item) => item.slug === note.slug);
+  newer = index > 0 ? newestFirst[index - 1] : null;
+  older = index >= 0 && index < newestFirst.length - 1 ? newestFirst[index + 1] : null;
+}
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const pageTitle = preview
+  ? `DRAFT PREVIEW · ${note.code} · ${note.title}`
+  : note.draft
+    ? `DRAFT · ${note.code} · ${note.title} — Field Notes`
+    : `${note.code} · ${note.title} — Field Notes`;
+---
+
+<Base title={pageTitle} description={note.summary}>
+  {
+    (preview || note.draft) && (
+      <div class="draft-banner" role="status">
+        <div class="container draft-banner-inner mono">
+          {preview ? (
+            <>
+              <span class="draft-flag">Unpublished draft — local preview</span>
+              <span>{note.code} · Hidden from the public index · Not for publication</span>
+            </>
+          ) : (
+            <>
+              <span class="draft-flag">DRAFT — Work in progress</span>
+              <span>{note.code} · Public draft · Not completed or formally published research</span>
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  <header class="note-head">
+    <div class="note-head-bg" aria-hidden="true">
+      <img src={`${base}/img/desk.webp`} alt="" width="1392" height="752" />
+    </div>
+    <div class="note-head-shade" aria-hidden="true"></div>
+    <div class="container note-head-inner">
+      <a class="back mono" href={`${base}/writeups/`}>
+        <span aria-hidden="true">←</span> {preview ? 'Public Field Notes' : 'All field notes'}
+      </a>
+
+      <div class="note-top mono">
+        <span>{preview || note.draft ? `Draft ${note.code}` : `Field Note ${note.code}`}</span>
+        <span>
+          {preview
+            ? 'Local preview — unpublished'
+            : note.draft
+              ? 'Public draft — work in progress'
+              : `Studio archive — ${note.categoryCode}`}
+        </span>
+      </div>
+
+      <p class="mono note-category">{note.categoryLabel}</p>
+      <h1>{note.title}</h1>
+      <p class="note-summary">{note.summary}</p>
+
+      <dl class="note-facts">
+        {
+          preview || note.draft ? (
+            <div>
+              <dt class="mono">Status</dt>
+              <dd>{preview ? 'Unpublished draft' : 'Draft — work in progress'}</dd>
+            </div>
+          ) : (
+            <div>
+              <dt class="mono">Published</dt>
+              <dd>{formatNoteDate(note.date)}</dd>
+            </div>
+          )
+        }
+        <div>
+          <dt class="mono">Category</dt>
+          <dd>{note.categoryLabel}</dd>
+        </div>
+        <div>
+          <dt class="mono">Reading time</dt>
+          <dd>{preview ? `~${note.readingMinutes} min` : `${note.readingMinutes} min`}</dd>
+        </div>
+        <div>
+          <dt class="mono">Record</dt>
+          <dd>{note.code}</dd>
+        </div>
+      </dl>
+    </div>
+  </header>
+
+  <section class="section note-body on-paper">
+    <div class="container note-grid">
+      <aside class="note-aside">
+        <div class="aside-block">
+          <p class="mono aside-label">{preview || note.draft ? 'Draft file' : 'File note'}</p>
+          <dl class="aside-meta">
+            <div><dt class="mono">Code</dt><dd>{note.code}</dd></div>
+            {
+              preview ? (
+                <div><dt class="mono">Status</dt><dd>Draft · not published</dd></div>
+              ) : note.draft ? (
+                <>
+                  <div><dt class="mono">Status</dt><dd>Draft · work in progress</dd></div>
+                  <div><dt class="mono">Date</dt><dd>{formatNoteDate(note.date)}</dd></div>
+                </>
+              ) : (
+                <div><dt class="mono">Date</dt><dd>{formatNoteDate(note.date)}</dd></div>
+              )
+            }
+            <div><dt class="mono">Category</dt><dd>{note.categoryLabel}</dd></div>
+            <div>
+              <dt class="mono">Reading</dt>
+              <dd>{preview ? `~${note.readingMinutes} min (est.)` : `${note.readingMinutes} min`}</dd>
+            </div>
+          </dl>
+        </div>
+
+        {
+          toc.length > 0 && (
+            <nav class="aside-block" aria-label="Contents">
+              <p class="mono aside-label">Contents</p>
+              <ol class="toc">
+                {toc.map((heading) => (
+                  <li><a href={`#${heading.slug}`}>{heading.text}</a></li>
+                ))}
+              </ol>
+            </nav>
+          )
+        }
+
+        {
+          note.tags.length > 0 && (
+            <div class="aside-block">
+              <p class="mono aside-label">Tags</p>
+              <ul class="tag-list">
+                {note.tags.map((tag) => <li class="tag">{tag}</li>)}
+              </ul>
+            </div>
+          )
+        }
+      </aside>
+
+      <article class="content">
+        {
+          note.cover && (
+            <figure class="print note-cover">
+              <img src={`${base}${note.cover}`} alt={note.coverAlt} loading="lazy" decoding="async" />
+              {note.coverAlt && <figcaption>{note.coverAlt}</figcaption>}
+            </figure>
+          )
+        }
+        <Content />
+      </article>
+    </div>
+
+    {
+      !preview && (older || newer) && (
+        <div class="container">
+          <nav class="note-nav" aria-label="More field notes">
+            {older ? (
+              <a class="nav-card" href={`${base}/writeups/${older.slug}/`}>
+                <span class="mono nav-dir">← Older note</span>
+                <span class="mono nav-code">{older.code} · {older.categoryLabel}</span>
+                <span class="nav-title">{older.title}</span>
+              </a>
+            ) : (
+              <span />
+            )}
+            {newer ? (
+              <a class="nav-card nav-card--next" href={`${base}/writeups/${newer.slug}/`}>
+                <span class="mono nav-dir">Newer note →</span>
+                <span class="mono nav-code">{newer.code} · {newer.categoryLabel}</span>
+                <span class="nav-title">{newer.title}</span>
+              </a>
+            ) : (
+              <span />
+            )}
+          </nav>
+        </div>
+      )
+    }
+
+    {
+      (note.draft || preview) && (
+        <div class="container">
+          <p class="preview-foot mono">
+            {preview
+              ? `End of draft · ${note.code} · This note is hidden from the public Field Notes index until its draft flag is removed and its content is reviewed.`
+              : `End of public draft · ${note.code} · This is a work in progress, not completed or formally published research. Content may change as the project develops.`}
+          </p>
+        </div>
+      )
+    }
+  </section>
+</Base>
+
+<style>
+  /* Draft preview banner */
+  .draft-banner {
+    background: var(--signal-red);
+    color: var(--paper);
+  }
+
+  .draft-banner-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.35rem var(--space-4);
+    padding-block: 0.55rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  .draft-flag {
+    font-weight: 500;
+  }
+
+  .preview-foot {
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--hairline);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.1em;
+    line-height: 1.7;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  /* Header */
+  .note-head {
+    position: relative;
+    overflow: hidden;
+    background: var(--midnight-deep);
+    color: var(--paper);
+  }
+
+  .note-head-bg {
+    position: absolute;
+    inset: 0;
+  }
+
+  .note-head-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.34;
+  }
+
+  .note-head-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(8, 11, 15, 0.95) 0%,
+        rgba(8, 11, 15, 0.82) 55%,
+        rgba(8, 11, 15, 0.56) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(8, 11, 15, 0.6),
+        rgba(8, 11, 15, 0.3) 40%,
+        rgba(8, 11, 15, 0.94)
+      );
+  }
+
+  .note-head-inner {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--signal-red-bright);
+  }
+
+  .note-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-block: 1px solid rgba(233, 224, 208, 0.24);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .note-top span:last-child {
+    color: var(--paper-soft);
+  }
+
+  .note-category {
+    margin-top: clamp(1.75rem, 4vw, 2.75rem);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--signal-red-bright);
+  }
+
+  h1 {
+    margin-top: var(--space-3);
+    max-width: 46rem;
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 5.5vw, 4.25rem);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.012em;
+  }
+
+  .note-summary {
+    margin-top: var(--space-4);
+    max-width: 42rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+    line-height: 1.35;
+    color: var(--paper-soft);
+  }
+
+  .note-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: clamp(2rem, 4vw, 3rem) 0 0;
+    border-top: 1px solid rgba(233, 224, 208, 0.24);
+  }
+
+  .note-facts > div {
+    padding: var(--space-4) var(--space-4) 0 0;
+    border-right: 1px solid rgba(233, 224, 208, 0.18);
+  }
+
+  .note-facts > div + div {
+    padding-left: var(--space-4);
+  }
+
+  .note-facts > div:last-child {
+    border-right: 0;
+  }
+
+  .note-facts dt {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .note-facts dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--paper);
+  }
+
+  /* Reading surface */
+  .note-body {
+    border-top: 0;
+  }
+
+  .note-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: start;
+  }
+
+  .note-aside {
+    position: sticky;
+    top: calc(var(--header-height) + 1.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .aside-block {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .aside-label {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .aside-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0;
+  }
+
+  .aside-meta > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--text-xs);
+  }
+
+  .aside-meta dt {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .aside-meta dd {
+    margin: 0;
+    color: var(--fg);
+    text-align: right;
+  }
+
+  .toc {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    counter-reset: toc;
+  }
+
+  .toc li {
+    counter-increment: toc;
+    font-size: var(--text-xs);
+    line-height: 1.45;
+  }
+
+  .toc li::before {
+    content: counter(toc, decimal-leading-zero) "  ";
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .toc a {
+    color: var(--fg-soft);
+    text-decoration: none;
+  }
+
+  .toc a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .content {
+    min-width: 0;
+    max-width: 46rem;
+    color: var(--fg-soft);
+    font-size: var(--text-md);
+    line-height: 1.75;
+    counter-reset: section;
+  }
+
+  .content :global(.note-cover) {
+    margin: 0 0 clamp(2rem, 4vw, 3rem);
+    transform: rotate(-0.6deg);
+  }
+
+  .content :global(.note-cover img) {
+    margin: 0;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: 0;
+  }
+
+  .content :global(.note-cover figcaption) {
+    color: #5f5950;
+  }
+
+  .content :global(h2) {
+    counter-increment: section;
+    margin: var(--space-7) 0 var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--hairline);
+    font-family: var(--font-display);
+    font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+    font-weight: 500;
+    line-height: 1.05;
+    color: var(--fg);
+    scroll-margin-top: calc(var(--header-height) + 1.5rem);
+  }
+
+  .content :global(h2)::before {
+    content: "0" counter(section) " / ";
+    display: block;
+    margin-bottom: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+
+  .content :global(h3) {
+    margin: var(--space-6) 0 var(--space-2);
+    font-family: var(--font-sans);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .content :global(p),
+  .content :global(ul),
+  .content :global(ol) {
+    margin-block: var(--space-4);
+  }
+
+  .content :global(ul),
+  .content :global(ol) {
+    padding-left: 1.35rem;
+  }
+
+  .content :global(li) {
+    margin-block: 0.35rem;
+  }
+
+  .content :global(li::marker) {
+    color: var(--accent);
+  }
+
+  .content :global(strong) {
+    color: var(--fg);
+  }
+
+  .content :global(a) {
+    color: var(--accent);
+    overflow-wrap: anywhere;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .content :global(pre) {
+    margin-block: var(--space-5);
+    padding: var(--space-4);
+    border: 1px solid rgba(233, 224, 208, 0.12);
+    border-left: 2px solid var(--signal-red-bright);
+    border-radius: var(--radius);
+    background: var(--midnight-deep);
+    color: var(--paper);
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .content :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+
+  .content :global(:not(pre) > code) {
+    padding: 0.12em 0.38em;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: rgba(29, 29, 32, 0.07);
+    color: var(--fg);
+  }
+
+  .content :global(blockquote) {
+    margin-block: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    border-left: 2px solid var(--signal-red);
+    border-radius: var(--radius);
+    background: rgba(185, 74, 67, 0.08);
+    font-size: var(--text-base);
+  }
+
+  .content :global(blockquote p) {
+    margin: 0;
+  }
+
+  .content :global(.note-warning),
+  .content :global(.callout--warning) {
+    margin-block: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid rgba(185, 74, 67, 0.4);
+    border-left: 3px solid var(--signal-red);
+    border-radius: var(--radius);
+    background: rgba(185, 74, 67, 0.07);
+    font-size: var(--text-base);
+  }
+
+  .content :global(img) {
+    height: auto;
+    margin-block: var(--space-5);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-photo);
+  }
+
+  .content :global(figure) {
+    margin-block: var(--space-5);
+  }
+
+  .content :global(figcaption) {
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .content :global(table) {
+    width: 100%;
+    margin-block: var(--space-5);
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    display: block;
+    overflow-x: auto;
+  }
+
+  .content :global(th),
+  .content :global(td) {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--hairline);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .content :global(th) {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg);
+    background: rgba(29, 29, 32, 0.05);
+  }
+
+  .content :global(hr) {
+    margin-block: var(--space-6);
+    border: 0;
+    height: 1px;
+    background: var(--hairline);
+  }
+
+  /* Conceptual diagrams inside Markdown (HTML blocks) */
+  .content :global(.diagram) {
+    margin-block: var(--space-6);
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-photo);
+    background: rgba(255, 250, 240, 0.4);
+  }
+
+  .content :global(.diagram-label) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.35rem var(--space-4);
+    margin: 0 0 var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--hairline);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .content :global(.diagram-label span:last-child) {
+    color: var(--accent);
+  }
+
+  .content :global(.diagram-note) {
+    margin: var(--space-4) 0 0;
+    font-size: var(--text-xs);
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--fg-muted);
+  }
+
+  .content :global(.flow-diagram) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .content :global(.flow-diagram li) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.75rem 2.1rem 0.9rem 0;
+    border-right: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .content :global(.flow-diagram li:not(:nth-child(4n + 1))) {
+    padding-left: 0.85rem;
+  }
+
+  .content :global(.flow-diagram li:nth-child(4n)),
+  .content :global(.flow-diagram li:last-child) {
+    border-right: 0;
+  }
+
+  .content :global(.flow-diagram li::after) {
+    content: "→";
+    position: absolute;
+    top: 0.72rem;
+    right: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.2;
+    color: var(--accent);
+  }
+
+  .content :global(.flow-diagram li:nth-child(4n)::after) {
+    content: "↳";
+  }
+
+  .content :global(.flow-diagram li:last-child::after) {
+    content: none;
+  }
+
+  .content :global(.flow-key) {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .content :global(.flow-name) {
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--fg);
+  }
+
+  .content :global(.source-map) {
+    display: grid;
+  }
+
+  .content :global(.source-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) 1.6rem minmax(0, 1.3fr);
+    gap: 0.5rem;
+    align-items: start;
+    padding-block: 0.7rem;
+    border-bottom: 1px dashed var(--hairline);
+  }
+
+  .content :global(.source-name) {
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--fg);
+  }
+
+  .content :global(.source-arrow) {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.35;
+    text-align: center;
+    color: var(--accent);
+  }
+
+  .content :global(.source-tool) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .content :global(.source-tool strong) {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg);
+  }
+
+  .content :global(.source-tool span) {
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--fg-soft);
+  }
+
+  .content :global(.source-target) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-left: 2px solid var(--signal-red);
+    background: rgba(185, 74, 67, 0.07);
+  }
+
+  .content :global(.source-target span:first-child) {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .content :global(.source-target strong) {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.15;
+  }
+
+  .content :global(.source-target span:last-child) {
+    font-size: var(--text-xs);
+    color: var(--fg-soft);
+  }
+
+  /* Navigation between notes */
+  .note-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+    margin-top: clamp(3rem, 6vw, 5rem);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .nav-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: var(--space-4);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    color: var(--fg);
+    text-decoration: none;
+    transition: border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease);
+  }
+
+  .nav-card--next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .nav-card:hover {
+    border-color: var(--accent);
+    background: rgba(255, 250, 240, 0.35);
+    color: var(--fg);
+  }
+
+  .nav-dir {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .nav-code {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .nav-title {
+    margin-top: 0.2rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+    font-weight: 500;
+    line-height: 1.12;
+  }
+
+  @media (max-width: 900px) {
+    .note-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .note-aside {
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-4) var(--space-5);
+      padding-bottom: var(--space-5);
+      border-bottom: 1px solid var(--hairline);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .content :global(.flow-diagram) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .content :global(.flow-diagram li:nth-child(4n)) {
+      border-right: 1px solid var(--hairline);
+    }
+
+    .content :global(.flow-diagram li:nth-child(2n)) {
+      border-right: 0;
+    }
+
+    .content :global(.flow-diagram li:nth-child(odd)) {
+      padding-left: 0;
+    }
+
+    .content :global(.flow-diagram li:nth-child(even)) {
+      padding-left: 0.85rem;
+    }
+
+    .content :global(.flow-diagram li::after) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .note-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .note-facts > div:nth-child(2) {
+      border-right: 0;
+    }
+
+    .note-facts > div:nth-child(n + 3) {
+      padding-top: var(--space-4);
+      border-top: 1px solid rgba(233, 224, 208, 0.18);
+    }
+
+    .note-facts > div:nth-child(3) {
+      padding-left: 0;
+    }
+
+    .note-nav {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nav-card--next {
+      text-align: left;
+      align-items: flex-start;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .note-aside {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .note-top span:last-child {
+      display: none;
+    }
+
+    .content {
+      font-size: var(--text-base);
+    }
+
+    .content :global(.flow-diagram) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .content :global(.flow-diagram li:nth-child(n)) {
+      padding-left: 0;
+      border-right: 0;
+    }
+
+    .content :global(.source-row) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.2rem;
+    }
+
+    .content :global(.source-arrow) {
+      display: none;
+    }
+
+    .content :global(.source-tool) {
+      padding-left: 0.85rem;
+      border-left: 1px solid var(--hairline);
+    }
+  }
+</style>

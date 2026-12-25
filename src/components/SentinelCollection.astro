@@ -1,0 +1,454 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  project: CollectionEntry<'sentinel'>;
+}
+
+const { project } = Astro.props;
+const d = project.data;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const mainAreas = d.areas.slice(0, 4);
+---
+
+<div class="collection-band">
+  <figure class="band-plate" aria-hidden="true">
+    <img src={`${base}/img/sentinel.webp`} alt="" width="1392" height="752" loading="lazy" decoding="async" />
+  </figure>
+  <div class="band-overlay" aria-hidden="true"></div>
+  <div class="band-grid" aria-hidden="true"></div>
+
+  <div class="container band-inner">
+    <article class="collection" aria-labelledby="sentinel-title" data-reveal>
+      <header class="col-head">
+        <div>
+          <p class="kicker">Special Collection — File 001</p>
+          <h2 id="sentinel-title">
+            <span class="project-tag mono">Project</span>
+            <span class="project-name">Sentinel</span>
+          </h2>
+        </div>
+        <div class="col-head-side">
+          <p class="col-status"><span class="status">{d.status}</span></p>
+          <p class="mono col-coords" aria-hidden="true">NODE 001 / SOC · SOAR · K8S</p>
+        </div>
+      </header>
+
+      <p class="col-tagline">{d.tagline}</p>
+
+      <dl class="col-facts">
+        <div>
+          <dt class="mono">Role</dt>
+          <dd>{d.role.title}</dd>
+        </div>
+        <div>
+          <dt class="mono">Team</dt>
+          <dd>{d.teamSize} members · collaborative work</dd>
+        </div>
+        <div>
+          <dt class="mono">Areas</dt>
+          <dd>SOC · SOAR · Kubernetes Security · Proxmox</dd>
+        </div>
+        <div>
+          <dt class="mono">Repository</dt>
+          <dd><a href={d.repo} target="_blank" rel="noopener noreferrer">View public code ↗</a></dd>
+        </div>
+      </dl>
+
+      <div class="col-grid">
+        <div class="col-areas">
+          <p class="col-label mono">Four technical areas · team work</p>
+          <ol class="area-list">
+            {
+              mainAreas.map((area, i) => (
+                <li>
+                  <span class="mono num">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>{area.name}</h3>
+                    <p class="mono area-tech">{area.technologies.slice(0, 5).join(' · ')}</p>
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+
+        <div class="col-flow">
+          <p class="col-label mono">SOC + SOAR + Kubernetes Security flow</p>
+          <ol class="flow">
+            {
+              d.workflow.map((step, i) => (
+                <li>
+                  <span class="mono flow-num">{String(i + 1).padStart(2, '0')}</span>
+                  <span>{step}</span>
+                </li>
+              ))
+            }
+          </ol>
+          {d.metricsTarget.length > 0 && (
+            <div class="col-metrics">
+              <p class="col-label mono">Target metrics / to be measured</p>
+              <ul class="tag-list">
+                {d.metricsTarget.map((metric) => <li class="tag">{metric}</li>)}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <footer class="col-foot">
+        <div class="actions">
+          <a class="btn btn--primary" href={`${base}/projects/sentinel/`}>Open full collection →</a>
+          <a class="link-arrow" href={d.repo} target="_blank" rel="noopener noreferrer">
+            Repository <span class="arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <p class="col-note mono">Collaborative project of {d.teamSize} members · Authorship is collective</p>
+      </footer>
+    </article>
+  </div>
+</div>
+
+<style>
+  .collection-band {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-block: 1px solid rgba(119, 149, 177, 0.28);
+    background: #0b0e12;
+    color: var(--paper);
+  }
+
+  .band-plate {
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    margin: 0;
+  }
+
+  .band-plate img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .band-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: linear-gradient(
+        90deg,
+        rgba(8, 12, 17, 0.94) 0%,
+        rgba(8, 12, 17, 0.8) 48%,
+        rgba(8, 12, 17, 0.52) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(8, 12, 17, 0.72),
+        rgba(8, 12, 17, 0.55) 45%,
+        rgba(8, 12, 17, 0.94)
+      ),
+      radial-gradient(
+        ellipse 55% 60% at 88% 45%,
+        rgba(185, 74, 67, 0.28),
+        transparent 70%
+      );
+  }
+
+  .band-grid {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.5;
+    background-image: linear-gradient(
+        90deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.12) calc(100% - 1px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.12) calc(100% - 1px)
+      );
+    background-size: 96px 96px, 96px 96px;
+    mask-image: linear-gradient(90deg, transparent, #000 35%, #000);
+  }
+
+  .band-inner {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(3.5rem, 7vw, 6rem);
+  }
+
+  .collection {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.75rem, 4vw, 3rem);
+  }
+
+  .col-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-top: var(--space-5);
+    border-top: 2px solid var(--signal-red-bright);
+  }
+
+  .col-head-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-bottom: 0.4rem;
+    text-align: right;
+  }
+
+  .col-coords {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    color: var(--time-blue-soft);
+  }
+
+  h2 {
+    margin-top: var(--space-4);
+    font-weight: 500;
+    line-height: 0.88;
+    letter-spacing: -0.015em;
+  }
+
+  .project-tag {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-size: clamp(0.8rem, 1.4vw, 0.95rem);
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .project-name {
+    display: block;
+    font-family: var(--font-display);
+    font-size: clamp(3.6rem, 9vw, 7.5rem);
+    font-style: italic;
+    line-height: 0.84;
+  }
+
+  .col-status {
+    padding-bottom: 0;
+  }
+
+  .col-tagline {
+    max-width: 52rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 2.5vw, 2.05rem);
+    line-height: 1.25;
+    color: var(--paper-soft);
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .col-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    border-top: 1px solid rgba(233, 224, 208, 0.2);
+    background: rgba(8, 12, 17, 0.35);
+    backdrop-filter: blur(5px);
+  }
+
+  .col-facts > div {
+    padding: var(--space-4) var(--space-5) var(--space-4) 0;
+    border-right: 1px solid rgba(233, 224, 208, 0.16);
+  }
+
+  .col-facts > div + div {
+    padding-left: var(--space-5);
+  }
+
+  .col-facts > div:last-child {
+    border-right: 0;
+  }
+
+  .col-facts dt {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .col-facts dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--paper);
+  }
+
+  .col-facts dd a {
+    color: var(--paper-soft);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(233, 224, 208, 0.32);
+    padding-bottom: 0.1rem;
+  }
+
+  .col-facts dd a:hover {
+    color: var(--signal-red-bright);
+    border-color: var(--signal-red-bright);
+  }
+
+  .col-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+    gap: clamp(2rem, 5vw, 4rem);
+  }
+
+  .col-label {
+    margin-bottom: var(--space-4);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+  }
+
+  .area-list {
+    list-style: none;
+    border-top: 1px solid rgba(233, 224, 208, 0.18);
+  }
+
+  .area-list li {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.15);
+  }
+
+  .area-list .num {
+    padding-top: 0.2rem;
+    font-size: var(--text-2xs);
+    color: var(--signal-red-bright);
+  }
+
+  .area-list h3 {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--paper);
+  }
+
+  .area-tech {
+    margin-top: 0.2rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.03em;
+    color: #9a9da4;
+  }
+
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    list-style: none;
+    font-size: var(--text-sm);
+    color: var(--paper-soft);
+  }
+
+  .flow li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .flow-num {
+    font-size: var(--text-2xs);
+    color: var(--signal-red-bright);
+  }
+
+  .col-metrics {
+    margin-top: var(--space-5);
+  }
+
+  .col-metrics .tag {
+    border-color: rgba(233, 224, 208, 0.24);
+    color: var(--paper-soft);
+  }
+
+  .col-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-top: var(--space-5);
+    border-top: 1px solid rgba(233, 224, 208, 0.2);
+  }
+
+  .col-note {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
+    color: #9a9da4;
+  }
+
+  @media (max-width: 900px) {
+    .col-facts,
+    .col-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .col-facts > div {
+      padding: var(--space-4) var(--space-4) var(--space-4) 0;
+      border-right: 0;
+    }
+
+    .col-facts > div:nth-child(2n) {
+      border-right: 0;
+    }
+
+    .col-facts > div:nth-child(odd) {
+      border-right: 1px solid rgba(233, 224, 208, 0.16);
+    }
+
+    .col-facts > div:nth-child(n + 3) {
+      border-top: 1px solid rgba(233, 224, 208, 0.16);
+    }
+
+    .col-facts > div + div {
+      padding-left: 0;
+    }
+
+    .col-facts > div:nth-child(even) {
+      padding-left: var(--space-4);
+    }
+
+    .col-grid {
+      gap: var(--space-6);
+    }
+
+    .col-head-side {
+      text-align: left;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .col-facts,
+    .col-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .col-facts > div,
+    .col-facts > div:nth-child(even) {
+      padding: var(--space-4) 0;
+      border-right: 0;
+      border-top: 1px solid rgba(233, 224, 208, 0.16);
+    }
+
+    .col-facts > div:first-child {
+      border-top: 0;
+    }
+
+    .col-foot {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

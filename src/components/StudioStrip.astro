@@ -1,0 +1,219 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const rooms = [
+  {
+    num: '01',
+    name: 'The portrait',
+    meta: 'About',
+    href: `${base}/#about`,
+    img: `${base}/img/camera.webp`,
+    alt: 'Analog camera next to film rolls and printed copies on dark wood',
+    caption: 'The person behind the lens',
+  },
+  {
+    num: '02',
+    name: 'The record',
+    meta: 'Experience & Education',
+    href: `${base}/#experience`,
+    img: `${base}/img/night.webp`,
+    alt: 'Rainy night street with a warmly lit photographic studio window',
+    caption: 'Professional & academic record',
+  },
+  {
+    num: '03',
+    name: 'The archive',
+    meta: 'Projects',
+    href: `${base}/#archive`,
+    img: `${base}/img/archive.webp`,
+    alt: 'Shelves and desk of a photographic archive with boxes, albums and printed photographs',
+    caption: 'Projects & Homelab',
+  },
+  {
+    num: '00',
+    name: 'Sentinel',
+    meta: 'Special collection',
+    href: `${base}/#sentinel`,
+    img: `${base}/img/sentinel.webp`,
+    alt: 'Data centre corridor with blue lights and a red glow at the far end',
+    caption: 'Special Collection',
+  },
+];
+---
+
+<section class="strip" aria-labelledby="strip-title">
+  <div class="container">
+    <div class="strip-head" data-reveal>
+      <div>
+        <p class="kicker">Walk through the studio</p>
+        <h2 id="strip-title">Four rooms, four stories.</h2>
+      </div>
+      <p class="mono strip-hint">Select a photograph ↓</p>
+    </div>
+
+    <div class="strip-grid">
+      {
+        rooms.map((room, i) => (
+          <a
+            class="room"
+            href={room.href}
+            data-reveal
+            style={`--reveal-delay:${i * 90}ms`}
+            aria-label={`${room.name} — ${room.caption}`}
+          >
+            <figure class="print room-print">
+              <img src={room.img} alt={room.alt} width="1392" height="752" loading="lazy" decoding="async" />
+              <figcaption>
+                <span>{room.num} — {room.meta}</span>
+                <span>{room.name}</span>
+              </figcaption>
+            </figure>
+            <span class="room-caption mono">{room.caption}</span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .strip {
+    position: relative;
+    padding-block: clamp(3.5rem, 7vw, 5.5rem);
+    border-top: 1px solid var(--hairline);
+    color: var(--fg);
+    background-image: radial-gradient(
+        ellipse 60% 70% at 85% 0%,
+        rgba(119, 149, 177, 0.08),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 50% 60% at 8% 100%,
+        rgba(185, 74, 67, 0.07),
+        transparent 70%
+      );
+  }
+
+  .strip-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+  }
+
+  .strip-head h2 {
+    margin-top: var(--space-3);
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 3.6vw, 3rem);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  .strip-hint {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .strip-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+    align-items: start;
+  }
+
+  .room {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    color: var(--fg);
+    text-decoration: none;
+  }
+
+  .room-print {
+    transition: transform var(--dur-base) var(--ease),
+      box-shadow var(--dur-base) var(--ease);
+  }
+
+  .room:nth-child(1) .room-print {
+    transform: rotate(-1.6deg);
+  }
+
+  .room:nth-child(2) .room-print {
+    transform: rotate(1.1deg);
+  }
+
+  .room:nth-child(3) .room-print {
+    transform: rotate(-0.7deg);
+  }
+
+  .room:nth-child(4) .room-print {
+    transform: rotate(1.6deg);
+  }
+
+  .room-print img {
+    aspect-ratio: 16 / 11;
+    object-fit: cover;
+    transition: transform var(--dur-slow) var(--ease);
+  }
+
+  .room:hover .room-print,
+  .room:focus-visible .room-print {
+    transform: rotate(0deg) translateY(-10px);
+    box-shadow: 0 36px 60px -26px rgba(0, 0, 0, 0.98),
+      0 2px 0 rgba(255, 255, 255, 0.1) inset;
+  }
+
+  .room:hover .room-print img {
+    transform: scale(1.05);
+  }
+
+  .room-caption {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+    transition: color var(--dur-fast) var(--ease);
+  }
+
+  .room:hover .room-caption {
+    color: var(--time-blue-soft);
+  }
+
+  @media (max-width: 960px) {
+    .strip-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: var(--space-6);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .strip-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem 0.85rem;
+    }
+
+    .room {
+      gap: var(--space-3);
+    }
+
+    .room-print figcaption {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.15rem;
+      font-size: 0.56rem;
+    }
+
+    .room-print figcaption span {
+      white-space: nowrap;
+    }
+
+    .room-caption {
+      font-size: 0.58rem;
+      letter-spacing: 0.08em;
+    }
+  }
+</style>

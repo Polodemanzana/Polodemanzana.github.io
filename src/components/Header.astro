@@ -1,0 +1,475 @@
+---
+import { SITE } from '../config';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const indexLinks = [
+  { href: `${base}/#studio`, label: 'The studio', meta: 'Home', num: '01' },
+  { href: `${base}/#about`, label: 'About', meta: 'The person behind the lens', num: '02' },
+  { href: `${base}/#experience`, label: 'Experience', meta: 'Professional record', num: '03' },
+  { href: `${base}/#education`, label: 'Education', meta: 'Academic record', num: '04' },
+  { href: `${base}/#toolkit`, label: 'Toolkit', meta: 'Technical inventory', num: '05' },
+  { href: `${base}/#archive`, label: 'Projects', meta: 'The archive', num: '06' },
+  { href: `${base}/#sentinel`, label: 'Sentinel', meta: 'Special Collection', num: '07' },
+  { href: `${base}/writeups/`, label: 'Field Notes', meta: 'Technical write-ups', num: 'FN' },
+  { href: `${base}/#contact`, label: 'Contact', meta: 'Leave a message', num: '08' },
+];
+
+const secondary = [
+  { href: `${base}/projects/`, label: 'Project archive' },
+  { href: `${base}/homelab/`, label: 'Homelab' },
+  { href: `${base}/projects/sentinel/`, label: 'Project Sentinel dossier' },
+  { href: SITE.links.github, label: 'GitHub', external: true },
+];
+---
+
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="brand" href={`${base}/`} aria-label={`${SITE.fullName} — home`}>
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2" y="7" width="28" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+        <circle cx="16" cy="16" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+        <circle cx="16" cy="16" r="1.6" fill="#b94a43"></circle>
+        <path d="M6 7l2-3h5l2 3M22 7l2-3h3v3" fill="none" stroke="currentColor" stroke-width="1.4"></path>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">Pol Gautier Alabarce</span>
+        <span class="brand-sub mono">Time / Archive</span>
+      </span>
+    </a>
+
+    <button
+      class="index-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="studio-index"
+      aria-label="Open studio index"
+      data-menu-toggle
+    >
+      <span class="toggle-label">Index</span>
+      <span class="toggle-icon" aria-hidden="true"><i></i><i></i></span>
+    </button>
+  </div>
+</header>
+
+<div class="studio-index" id="studio-index" role="dialog" aria-modal="true" aria-label="Portfolio index" hidden data-menu>
+  <div class="container menu-grid">
+    <nav class="menu-nav" aria-label="Portfolio sections">
+      <p class="kicker menu-kicker">Studio index — select a scene</p>
+      <ol class="menu-list">
+        {
+          indexLinks.map((link) => (
+            <li>
+              <a href={link.href} class="menu-link" data-menu-link>
+                <span class="mono menu-num">{link.num}</span>
+                <span class="menu-label">{link.label}</span>
+                <span class="mono menu-meta">{link.meta}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+
+      <div class="menu-secondary mono">
+        {
+          secondary.map((link) => (
+            <a
+              href={link.href}
+              target={link.external ? '_blank' : undefined}
+              rel={link.external ? 'noopener noreferrer' : undefined}
+            >
+              {link.label} ↗
+            </a>
+          ))
+        }
+      </div>
+    </nav>
+
+    <aside class="menu-aside" aria-label="Studio information">
+      <figure class="print menu-print">
+        <img
+          src={`${base}/img/night.webp`}
+          alt="A photographic studio window glowing on a rainy street at night"
+          width="1392"
+          height="752"
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption><span>Studio 001</span><span>Night roll</span></figcaption>
+      </figure>
+      <div class="menu-contact mono">
+        <p>POL GAUTIER ALABARCE</p>
+        <p>Cybersecurity · Blue Team · Infrastructure</p>
+        <ul>
+          <li><a href={SITE.links.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
+          <li><a href={SITE.links.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>
+          <li><a href={`mailto:${SITE.links.email}`}>{SITE.links.email}</a></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  const label = document.querySelector<HTMLElement>('.toggle-label');
+  const background = [
+    document.querySelector<HTMLElement>('main'),
+    document.querySelector<HTMLElement>('.site-footer'),
+    document.querySelector<HTMLElement>('.skip-link'),
+  ].filter((el): el is HTMLElement => el !== null);
+
+  if (header && toggle && menu) {
+    const focusables = () =>
+      Array.from(menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
+
+    const setOpen = (open: boolean) => {
+      header.toggleAttribute('data-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close studio index' : 'Open studio index');
+      if (label) label.textContent = open ? 'Close' : 'Index';
+      background.forEach((el) => {
+        el.inert = open;
+      });
+      if (open) {
+        menu.hidden = false;
+        document.documentElement.style.overflow = 'hidden';
+        window.setTimeout(() => focusables()[0]?.focus(), 40);
+      } else {
+        menu.hidden = true;
+        document.documentElement.style.overflow = '';
+      }
+    };
+
+    toggle.addEventListener('click', () => setOpen(menu.hidden));
+
+    menu.querySelectorAll<HTMLAnchorElement>('a').forEach((link) => {
+      link.addEventListener('click', () => setOpen(false));
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (menu.hidden) return;
+      if (event.key === 'Escape') {
+        setOpen(false);
+        toggle.focus();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const items = focusables();
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (event.shiftKey && (active === first || !menu.contains(active))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && active === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 120;
+    background: rgba(15, 17, 20, 0.84);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.12);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: var(--header-height);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--paper);
+    text-decoration: none;
+  }
+
+  .brand:hover {
+    color: var(--paper);
+  }
+
+  .brand-mark {
+    width: 2rem;
+    height: 2rem;
+    color: var(--paper-soft);
+    flex: none;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .brand-sub {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .index-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid rgba(233, 224, 208, 0.3);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease);
+  }
+
+  .index-toggle:hover {
+    border-color: var(--signal-red-bright);
+    background: rgba(185, 74, 67, 0.16);
+  }
+
+  .toggle-icon {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 0.95rem;
+  }
+
+  .toggle-icon i {
+    display: block;
+    height: 1px;
+    background: currentColor;
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  .site-header[data-open] .toggle-icon i:first-child {
+    transform: translateY(2.5px) rotate(45deg);
+  }
+
+  .site-header[data-open] .toggle-icon i:last-child {
+    transform: translateY(-2.5px) rotate(-45deg);
+  }
+
+  .site-header[data-open] {
+    background: var(--midnight-deep);
+  }
+
+  /* Full-screen index */
+  .studio-index {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    padding-top: calc(var(--header-height) + clamp(1.25rem, 3vh, 2.25rem));
+    padding-bottom: var(--space-5);
+    overflow-y: auto;
+    background-color: var(--midnight-deep);
+    background-image: radial-gradient(
+        ellipse 70% 50% at 85% 0%,
+        rgba(119, 149, 177, 0.16),
+        transparent 65%
+      ),
+      radial-gradient(
+        ellipse 50% 50% at 5% 100%,
+        rgba(185, 74, 67, 0.13),
+        transparent 65%
+      );
+    animation: index-in 380ms var(--ease) both;
+  }
+
+  .studio-index[hidden] {
+    display: none;
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: start;
+  }
+
+  .menu-kicker {
+    margin-bottom: var(--space-4);
+    color: var(--time-blue-soft);
+  }
+
+  .menu-list {
+    list-style: none;
+    border-top: 1px solid rgba(233, 224, 208, 0.14);
+  }
+
+  .menu-list li {
+    border-bottom: 1px solid rgba(233, 224, 208, 0.14);
+  }
+
+  .menu-link {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: var(--space-3);
+    row-gap: 0.15rem;
+    padding-block: clamp(0.5rem, 1.15vh, 0.8rem);
+    color: var(--paper);
+    text-decoration: none;
+  }
+
+  .menu-num {
+    grid-row: 1 / span 2;
+    padding-top: 0.42rem;
+    font-size: var(--text-xs);
+    color: var(--signal-red-bright);
+  }
+
+  .menu-label {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3.3vh, 2.4rem);
+    font-weight: 500;
+    line-height: 1.02;
+    transition: color var(--dur-fast) var(--ease), transform var(--dur-base) var(--ease);
+    transform-origin: left center;
+  }
+
+  .menu-meta {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-muted, #8e8980);
+  }
+
+  .menu-link:hover .menu-label {
+    color: var(--time-blue-soft);
+    transform: translateX(8px);
+  }
+
+  .menu-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-5);
+    margin-top: var(--space-4);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .menu-secondary a {
+    color: var(--paper-soft);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(233, 224, 208, 0.28);
+    padding-bottom: 0.2rem;
+  }
+
+  .menu-secondary a:hover {
+    color: var(--signal-red-bright);
+    border-color: var(--signal-red-bright);
+  }
+
+  .menu-aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .menu-print {
+    transform: rotate(1.4deg);
+  }
+
+  .menu-print figcaption {
+    color: #5f5950;
+  }
+
+  .menu-contact {
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    line-height: 1.9;
+    color: var(--fg-muted, #8e8980);
+  }
+
+  .menu-contact p:first-child {
+    color: var(--paper);
+    letter-spacing: 0.14em;
+  }
+
+  .menu-contact ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    margin-top: var(--space-3);
+    list-style: none;
+  }
+
+  .menu-contact a {
+    color: var(--paper-soft);
+    text-decoration: none;
+  }
+
+  .menu-contact a:hover {
+    color: var(--signal-red-bright);
+  }
+
+  @keyframes index-in {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 860px) {
+    .menu-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .menu-aside {
+      max-width: 26rem;
+    }
+
+    .brand-sub {
+      display: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .brand-name {
+      font-size: 1.15rem;
+    }
+
+    .brand-mark {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+
+    .menu-link {
+      grid-template-columns: 2.25rem minmax(0, 1fr);
+    }
+  }
+</style>

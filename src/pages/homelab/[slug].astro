@@ -1,0 +1,792 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const all = (await getCollection('labs'))
+    .filter((lab) => !lab.data.draft)
+    .sort((a, b) => a.data.order - b.data.order);
+
+  return all.map((lab, index) => ({
+    params: { slug: lab.id },
+    props: {
+      lab,
+      previous: all[index - 1] ?? null,
+      next: all[index + 1] ?? null,
+    },
+  }));
+};
+
+interface Props {
+  lab: CollectionEntry<'labs'>;
+  previous: CollectionEntry<'labs'> | null;
+  next: CollectionEntry<'labs'> | null;
+}
+
+const { lab, previous, next } = Astro.props;
+const d = lab.data;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const toc = [
+  { id: 'overview', label: 'Overview', n: '01' },
+  { id: 'objective', label: 'Objective', n: '02' },
+  { id: 'environment', label: 'Environment', n: '03' },
+  { id: 'architecture', label: 'Architecture', n: '04' },
+  { id: 'configuration', label: 'Configuration', n: '05' },
+  { id: 'experiments', label: 'Experiments', n: '06' },
+  { id: 'findings', label: 'Findings', n: '07' },
+  { id: 'lessons', label: 'Lessons Learned', n: '08' },
+  { id: 'related', label: 'Related Field Notes', n: '09' },
+];
+---
+
+<Base title={`${d.code} — ${d.title}`} description={d.summary}>
+  <article class="lab-file">
+    <header class="lab-hero">
+      <div class="lab-hero-grid" aria-hidden="true"></div>
+      <div class="container lab-hero-inner">
+        <a class="back mono" href={`${base}/homelab/`}>
+          <span aria-hidden="true">←</span> Homelab archive
+        </a>
+        <div class="hero-meta mono">
+          <span>Homelab — Lab file</span>
+          <span>Series 01 · {d.category}</span>
+        </div>
+        <p class="lab-code mono">{d.code}</p>
+        <h1>{d.title}</h1>
+        <p class="lab-summary">{d.summary}</p>
+        <ul class="tag-list hero-tags" aria-label={`Technologies in ${d.title}`}>
+          {d.technologies.map((tech) => <li class="tag">{tech}</li>)}
+        </ul>
+        <dl class="lab-facts">
+          <div>
+            <dt class="mono">Status</dt>
+            <dd>{d.status}</dd>
+          </div>
+          <div>
+            <dt class="mono">Category</dt>
+            <dd>{d.category}</dd>
+          </div>
+          <div>
+            <dt class="mono">Repository</dt>
+            <dd>
+              {
+                d.repo ? (
+                  <a href={d.repo} rel="noopener noreferrer" target="_blank">{d.repoLabel} ↗</a>
+                ) : (
+                  'Not public'
+                )
+              }
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </header>
+
+    <div class="lab-paper on-paper">
+      <div class="container lab-layout">
+        <aside class="lab-aside">
+          <nav class="lab-toc" aria-labelledby="lab-toc-title">
+            <p id="lab-toc-title" class="mono toc-title">Lab file — Contents</p>
+            <ol>
+              {
+                toc.map((item) => (
+                  <li>
+                    <a href={`#${item.id}`}>
+                      <span class="mono toc-num">{item.n}</span>
+                      <span>{item.label}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ol>
+          </nav>
+          {
+            d.repo && (
+              <div class="aside-repo">
+                <p class="mono toc-title">Public record</p>
+                <a class="link-arrow" href={d.repo} rel="noopener noreferrer" target="_blank">
+                  {d.repoLabel} <span class="arrow" aria-hidden="true">↗</span>
+                </a>
+              </div>
+            )
+          }
+        </aside>
+
+        <div class="lab-content">
+          <section id="overview" aria-labelledby="overview-h">
+            <p class="mono section-label">01 — Overview</p>
+            <h2 id="overview-h">What this lab is</h2>
+            <p class="lead-paragraph">{d.overview}</p>
+          </section>
+
+          <section id="objective" aria-labelledby="objective-h">
+            <p class="mono section-label">02 — Objective</p>
+            <h2 id="objective-h">What it sets out to do</h2>
+            <p>{d.objective}</p>
+          </section>
+
+          <section id="environment" aria-labelledby="environment-h">
+            <p class="mono section-label">03 — Environment</p>
+            <h2 id="environment-h">Where it runs</h2>
+            <dl class="env-table">
+              {
+                d.environment.map((row) => (
+                  <div>
+                    <dt class="mono">{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
+                ))
+              }
+            </dl>
+          </section>
+
+          <section id="architecture" aria-labelledby="architecture-h">
+            <p class="mono section-label">04 — Architecture</p>
+            <h2 id="architecture-h">How the pieces fit</h2>
+            <p>{d.architecture}</p>
+            {
+              d.flow.length > 0 && (
+                <figure class="lab-flow" aria-labelledby="lab-flow-caption">
+                  <figcaption id="lab-flow-caption" class="mono flow-cap">
+                    <span>Conceptual layout</span>
+                    <span>{d.code} · documented lab</span>
+                  </figcaption>
+                  <ol class="flow-steps">
+                    {d.flow.map((step, i) => (
+                      <li>
+                        <span class="mono flow-num">{String(i + 1).padStart(2, '0')}</span>
+                        <div>
+                          <strong>{step.label}</strong>
+                          {step.detail && <span>{step.detail}</span>}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </figure>
+              )
+            }
+          </section>
+
+          <section id="configuration" aria-labelledby="configuration-h">
+            <p class="mono section-label">05 — Configuration</p>
+            <h2 id="configuration-h">What was configured</h2>
+            <ul class="detail-list">
+              {d.configuration.map((item) => <li>{item}</li>)}
+            </ul>
+          </section>
+
+          <section id="experiments" aria-labelledby="experiments-h">
+            <p class="mono section-label">06 — Experiments</p>
+            <h2 id="experiments-h">What was tested</h2>
+            <ul class="detail-list">
+              {d.experiments.map((item) => <li>{item}</li>)}
+            </ul>
+          </section>
+
+          <section id="findings" aria-labelledby="findings-h">
+            <p class="mono section-label">07 — Findings</p>
+            <h2 id="findings-h">What the record shows</h2>
+            <ul class="detail-list">
+              {d.findings.map((item) => <li>{item}</li>)}
+            </ul>
+          </section>
+
+          <section id="lessons" aria-labelledby="lessons-h">
+            <p class="mono section-label">08 — Lessons Learned</p>
+            <h2 id="lessons-h">What I take from it</h2>
+            <ul class="detail-list">
+              {d.lessons.map((item) => <li>{item}</li>)}
+            </ul>
+          </section>
+
+          <section id="related" aria-labelledby="related-h">
+            <p class="mono section-label">09 — Related Field Notes</p>
+            <h2 id="related-h">Notes and public record</h2>
+            <p>{d.relatedFieldNotes}</p>
+            <div class="related-actions">
+              <a class="link-arrow" href={`${base}/writeups/`}>
+                Open Field Notes archive <span class="arrow" aria-hidden="true">→</span>
+              </a>
+              {
+                d.repo && (
+                  <a class="link-arrow" href={d.repo} rel="noopener noreferrer" target="_blank">
+                    {d.repoLabel} <span class="arrow" aria-hidden="true">↗</span>
+                  </a>
+                )
+              }
+            </div>
+          </section>
+
+          <nav class="lab-nav" aria-label="Lab files">
+            {
+              previous ? (
+                <a class="lab-nav-link" href={`${base}/homelab/${previous.id}/`}>
+                  <span class="mono nav-dir">← Previous lab</span>
+                  <span class="mono nav-code">{previous.data.code}</span>
+                  <span class="nav-title">{previous.data.title}</span>
+                </a>
+              ) : (
+                <span class="lab-nav-empty" aria-hidden="true"></span>
+              )
+            }
+            {
+              next ? (
+                <a class="lab-nav-link lab-nav-link--next" href={`${base}/homelab/${next.id}/`}>
+                  <span class="mono nav-dir">Next lab →</span>
+                  <span class="mono nav-code">{next.data.code}</span>
+                  <span class="nav-title">{next.data.title}</span>
+                </a>
+              ) : (
+                <span class="lab-nav-empty" aria-hidden="true"></span>
+              )
+            }
+          </nav>
+
+          <footer class="lab-foot">
+            <p class="mono">End of lab file — {d.code} · {d.status} · Time / Archive</p>
+            <a class="link-arrow" href={`${base}/homelab/`}>
+              Back to homelab archive <span class="arrow" aria-hidden="true">→</span>
+            </a>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .lab-hero {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--midnight-deep);
+    background-image: radial-gradient(
+        ellipse 55% 70% at 88% 10%,
+        rgba(185, 74, 67, 0.2),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 55% 70% at 6% 100%,
+        rgba(119, 149, 177, 0.16),
+        transparent 70%
+      );
+    color: var(--paper);
+  }
+
+  .lab-hero-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.45;
+    background-image: linear-gradient(
+        90deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.14) calc(100% - 1px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.14) calc(100% - 1px)
+      );
+    background-size: 96px 96px, 96px 96px;
+    mask-image: linear-gradient(90deg, transparent, #000 55%, #000);
+  }
+
+  .lab-hero-inner {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--signal-red-bright);
+  }
+
+  .hero-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-block: 1px solid rgba(233, 224, 208, 0.24);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .hero-meta span:last-child {
+    color: var(--paper-soft);
+  }
+
+  .lab-code {
+    margin-top: clamp(1.75rem, 4vw, 2.75rem);
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-style: italic;
+    line-height: 0.9;
+    color: var(--signal-red-bright);
+  }
+
+  h1 {
+    margin-top: var(--space-3);
+    max-width: 26ch;
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 6vw, 4.6rem);
+    font-weight: 500;
+    line-height: 0.96;
+    letter-spacing: -0.01em;
+  }
+
+  .lab-summary {
+    margin-top: var(--space-5);
+    max-width: 46rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+    line-height: 1.28;
+    color: var(--paper-soft);
+  }
+
+  .hero-tags {
+    margin-top: var(--space-5);
+  }
+
+  .hero-tags .tag {
+    border-color: rgba(233, 224, 208, 0.24);
+    color: var(--paper-soft);
+  }
+
+  .lab-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: clamp(2rem, 4vw, 3rem) 0 0;
+    border-top: 1px solid rgba(233, 224, 208, 0.22);
+  }
+
+  .lab-facts > div {
+    padding: var(--space-4) var(--space-4) 0 0;
+    border-right: 1px solid rgba(233, 224, 208, 0.16);
+  }
+
+  .lab-facts > div + div {
+    padding-left: var(--space-4);
+  }
+
+  .lab-facts > div:last-child {
+    border-right: 0;
+  }
+
+  .lab-facts dt {
+    margin-bottom: 0.3rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .lab-facts dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--paper);
+  }
+
+  .lab-facts a {
+    color: var(--paper-soft);
+    text-decoration-color: var(--signal-red-bright);
+    text-underline-offset: 0.2em;
+  }
+
+  .lab-paper {
+    background-color: var(--paper);
+    color: var(--fg);
+  }
+
+  .lab-layout {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+    padding-block: clamp(2.5rem, 5vw, 4rem) clamp(3.5rem, 7vw, 6rem);
+  }
+
+  .lab-aside {
+    position: sticky;
+    top: calc(var(--header-height) + 1.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .toc-title {
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--hairline);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .lab-toc ol {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .lab-toc a {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 0.35rem;
+    padding-block: 0.35rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+
+  .lab-toc a:hover {
+    color: var(--accent);
+  }
+
+  .toc-num {
+    padding-top: 0.2rem;
+    font-size: 0.6rem;
+    color: var(--accent);
+  }
+
+  .aside-repo .link-arrow {
+    font-size: var(--text-xs);
+  }
+
+  .lab-content {
+    max-width: 48rem;
+    min-width: 0;
+  }
+
+  .lab-content section {
+    scroll-margin-top: calc(var(--header-height) + 1.5rem);
+    padding-bottom: clamp(1.75rem, 4vw, 2.5rem);
+    margin-bottom: clamp(1.75rem, 4vw, 2.5rem);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .section-label {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .lab-content h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.2vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.05;
+    margin-bottom: var(--space-3);
+  }
+
+  .lab-content p {
+    color: var(--fg-soft);
+    font-size: var(--text-md);
+  }
+
+  .lab-content .lead-paragraph {
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2.3vw, 1.65rem);
+    line-height: 1.4;
+    color: var(--fg);
+  }
+
+  .env-table {
+    margin: var(--space-2) 0 0;
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .env-table > div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .env-table dt {
+    padding-top: 0.2rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .env-table dd {
+    margin: 0;
+    color: var(--fg);
+    font-size: var(--text-sm);
+  }
+
+  .lab-flow {
+    margin: var(--space-5) 0 0;
+    padding: var(--space-4) var(--space-5) var(--space-5);
+    border: 1px solid rgba(119, 149, 177, 0.32);
+    border-radius: var(--radius-photo);
+    background-color: #0b0f14;
+    background-image: linear-gradient(
+        90deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.08) calc(100% - 1px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.08) calc(100% - 1px)
+      );
+    background-size: 64px 64px;
+    color: var(--paper);
+  }
+
+  .flow-cap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.16);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .flow-cap span:last-child {
+    color: #9a9da4;
+  }
+
+  .flow-steps {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--space-4);
+    border-top: 1px solid rgba(233, 224, 208, 0.14);
+    border-left: 1px solid rgba(233, 224, 208, 0.12);
+  }
+
+  .flow-steps li {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-right: 1px solid rgba(233, 224, 208, 0.12);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.12);
+    background: rgba(13, 19, 26, 0.55);
+  }
+
+  .flow-num {
+    padding-top: 0.15rem;
+    font-size: var(--text-2xs);
+    color: var(--signal-red-bright);
+  }
+
+  .flow-steps strong {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--paper);
+  }
+
+  .flow-steps li div span {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: var(--text-xs);
+    line-height: 1.6;
+    color: #b9b3a8;
+  }
+
+  .detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    list-style: none;
+    margin-top: var(--space-2);
+  }
+
+  .detail-list li {
+    position: relative;
+    padding-left: 1.35rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+    line-height: 1.7;
+  }
+
+  .detail-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.68rem;
+    width: 0.45rem;
+    height: 0.45rem;
+    background: var(--accent);
+  }
+
+  .related-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-4);
+  }
+
+  .lab-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  .lab-nav-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: var(--space-4);
+    border: 1px solid var(--hairline);
+    background: rgba(255, 250, 240, 0.35);
+    color: var(--fg);
+    text-decoration: none;
+    transition: border-color var(--dur-fast) var(--ease);
+  }
+
+  .lab-nav-link:hover {
+    border-color: var(--accent);
+  }
+
+  .lab-nav-link--next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .nav-dir {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .nav-code {
+    font-size: var(--text-2xs);
+    color: var(--accent);
+  }
+
+  .nav-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.15rem, 2vw, 1.45rem);
+    line-height: 1.12;
+  }
+
+  .lab-nav-empty {
+    display: block;
+  }
+
+  .lab-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .lab-foot p {
+    font-size: var(--text-2xs) !important;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .lab-foot .link-arrow {
+    font-size: var(--text-xs);
+  }
+
+  @media (max-width: 960px) {
+    .lab-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+
+    .lab-aside {
+      position: static;
+      gap: var(--space-4);
+      padding: var(--space-4);
+      border: 1px solid var(--hairline);
+      background: rgba(255, 250, 240, 0.35);
+    }
+
+    .lab-toc ol {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 1.25rem;
+    }
+
+    .aside-repo {
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--hairline);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .hero-meta span:last-child {
+      display: none;
+    }
+
+    .lab-facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lab-facts > div,
+    .lab-facts > div + div {
+      padding: var(--space-3) 0;
+      border-right: 0;
+      border-top: 1px solid rgba(233, 224, 208, 0.14);
+    }
+
+    .lab-facts > div:first-child {
+      border-top: 0;
+    }
+
+    .lab-toc ol {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .env-table > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+    }
+
+    .flow-steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lab-nav {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lab-nav-empty {
+      display: none;
+    }
+  }
+</style>

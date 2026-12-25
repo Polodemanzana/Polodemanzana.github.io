@@ -1,0 +1,776 @@
+---
+import { getEntry, getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+
+const sentinel = await getEntry('sentinel', 'overview');
+if (!sentinel) {
+  throw new Error('PROJECT SENTINEL entry not found.');
+}
+
+const s = sentinel.data;
+const projects = (await getCollection('projects'))
+  .filter((project) => !project.data.draft)
+  .sort((a, b) => a.data.order - b.data.order);
+const labs = (await getCollection('labs'))
+  .filter((lab) => !lab.data.draft)
+  .sort((a, b) => a.data.order - b.data.order);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base
+  title="Project archive"
+  description="Project archive of Pol Gautier Alabarce: PROJECT SENTINEL as the featured project, documented personal projects and technical homelab labs."
+>
+  <header class="archive-hero">
+    <div class="archive-hero-bg" aria-hidden="true">
+      <img src={`${base}/img/archive.webp`} alt="" width="1392" height="752" fetchpriority="high" decoding="async" />
+    </div>
+    <div class="archive-hero-shade" aria-hidden="true"></div>
+    <div class="archive-hero-grid" aria-hidden="true"></div>
+    <div class="container archive-hero-inner">
+      <a class="back mono" href={`${base}/`}>
+        <span aria-hidden="true">←</span> Back to the studio
+      </a>
+      <p class="kicker">Projects — Technical archive</p>
+      <h1>Project <em>archive.</em></h1>
+      <p class="archive-lead">
+        Projects, documented experiments and personal infrastructure. The archive is selective:
+        each file exists because there is public evidence to explain it honestly.
+      </p>
+      <dl class="archive-index mono">
+        <div>
+          <dt>Featured</dt>
+          <dd>01 · Sentinel</dd>
+        </div>
+        <div>
+          <dt>Project files</dt>
+          <dd>{String(projects.length).padStart(2, '0')} published</dd>
+        </div>
+        <div>
+          <dt>Homelab</dt>
+          <dd>{String(labs.length).padStart(2, '0')} documented labs</dd>
+        </div>
+      </dl>
+    </div>
+  </header>
+
+  <!-- FEATURED PROJECT -->
+  <section class="section feature-section" aria-labelledby="featured-title">
+    <div class="container">
+      <div class="section-line mono" data-reveal>
+        <span>01 — Featured project</span>
+        <span>Special Collection · File 001</span>
+      </div>
+
+      <article class="feature" data-reveal>
+        <figure class="print feature-print">
+          <img
+            src={`${base}/img/sentinel.webp`}
+            alt="Data centre corridor with blue lights and a red glow at the far end — decorative studio photograph, not a Sentinel screenshot"
+            width="1392"
+            height="752"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption><span>EXP-001 — Sentinel</span><span>Decorative studio photograph</span></figcaption>
+        </figure>
+
+        <div class="feature-body">
+          <div class="feature-top mono">
+            <span>EXP-001 / Featured project</span>
+            <span class="status">{s.status}</span>
+          </div>
+          <h2 id="featured-title">Project <em>Sentinel</em></h2>
+          <p class="feature-lead">{s.tagline}</p>
+          <p class="feature-text">{s.overview[1]}</p>
+
+          <dl class="feature-facts">
+            <div>
+              <dt class="mono">Role</dt>
+              <dd>{s.role.title}</dd>
+            </div>
+            <div>
+              <dt class="mono">Team</dt>
+              <dd>{s.teamSize} members · collective work</dd>
+            </div>
+            <div>
+              <dt class="mono">Focus</dt>
+              <dd>SOC · SOAR · Infrastructure · Kubernetes Security</dd>
+            </div>
+          </dl>
+
+          <ul class="tag-list feature-tags" aria-label="PROJECT SENTINEL focus areas">
+            <li class="tag">SOC</li>
+            <li class="tag">SOAR</li>
+            <li class="tag">Kubernetes Security</li>
+            <li class="tag">Proxmox</li>
+            <li class="tag">Detection</li>
+            <li class="tag">Integration</li>
+          </ul>
+
+          <div class="actions">
+            <a class="btn btn--primary" href={`${base}/projects/sentinel/`}>
+              Open Sentinel dossier <span aria-hidden="true">→</span>
+            </a>
+            <a class="link-arrow" href={s.repo} rel="noopener noreferrer" target="_blank">
+              Repository <span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- OTHER PROJECTS -->
+  <section class="section on-paper" aria-labelledby="projects-title">
+    <div class="container">
+      <SectionHeading
+        index="02"
+        label="Other projects — Verified work"
+        title="Other project"
+        titleItalic="files."
+        id="projects-title"
+        subtitle="Only projects with a public repository and reviewable documentation are listed here. The archive does not publish placeholders."
+      />
+
+      <div class="project-files">
+        {
+          projects.map((project) => {
+            const p = project.data;
+            return (
+              <article class="project-file" data-reveal>
+                <figure class="print project-print">
+                  {p.image && (
+                    <img
+                      src={`${base}${p.image}`}
+                      alt={p.imageAlt}
+                      width="1440"
+                      height="900"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                  <figcaption><span>{p.code} — {p.name}</span><span>Own project screenshot</span></figcaption>
+                </figure>
+
+                <div class="project-body">
+                  <div class="project-top mono">
+                    <span>{p.code} / {p.category}</span>
+                    <span class="status">{p.status}</span>
+                  </div>
+                  <h3>{p.name}</h3>
+                  <p class="project-lead">{p.description}</p>
+                  {p.overview[0] && <p class="project-text">{p.overview[0]}</p>}
+
+                  {p.highlights.length > 0 && (
+                    <ul class="project-highlights">
+                      {p.highlights.slice(0, 4).map((item) => <li>{item}</li>)}
+                    </ul>
+                  )}
+
+                  <ul class="tag-list" aria-label={`Technologies in ${p.name}`}>
+                    {p.tech.map((tech) => <li class="tag">{tech}</li>)}
+                  </ul>
+
+                  <div class="actions">
+                    <a class="btn btn--primary" href={`${base}/projects/${project.id}/`}>
+                      Open project file <span aria-hidden="true">→</span>
+                    </a>
+                    {p.repo && (
+                      <a class="link-arrow" href={p.repo} rel="noopener noreferrer" target="_blank">
+                        Repository <span class="arrow" aria-hidden="true">↗</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- HOMELAB -->
+  <section class="section homelab-section" aria-labelledby="homelab-title">
+    <div class="container">
+      <SectionHeading
+        index="03"
+        label="Homelab — Personal infrastructure"
+        title="Learning by"
+        titleItalic="building."
+        id="homelab-title"
+        subtitle="A separate series for personal laboratories: storage, Linux, Windows systems, monitoring and virtualisation. Each entry follows a lab file structure."
+      />
+
+      <div class="homelab-layout">
+        <div class="homelab-copy" data-reveal>
+          <figure class="plate homelab-plate">
+            <img
+              src={`${base}/img/homelab.webp`}
+              alt="Network and server cabinet in a wooden corner lit by a warm lamp and blue status lights — decorative studio photograph"
+              width="1392"
+              height="752"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption><span>Homelab — Series 01</span><span>Decorative studio photograph</span></figcaption>
+          </figure>
+          <p class="homelab-motto">Learning by building, breaking and understanding systems.</p>
+          <p class="homelab-text">
+            These are personal laboratories, not production infrastructure. Each documented lab
+            records its environment, configuration, experiments and lessons, with a link to the
+            public repository that supports it.
+          </p>
+          <a class="btn btn--primary" href={`${base}/homelab/`}>
+            Open homelab archive <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <div class="lab-register" data-reveal>
+          <div class="register-head mono">
+            <span>Lab register</span>
+            <span>{String(labs.length).padStart(2, '0')} documented</span>
+          </div>
+          <ol>
+            {
+              labs.map((lab) => (
+                <li>
+                  <a href={`${base}/homelab/${lab.id}/`}>
+                    <span class="mono register-code">{lab.data.code}</span>
+                    <div>
+                      <span class="mono register-meta">{lab.data.category} · {lab.data.status}</span>
+                      <h3>{lab.data.title}</h3>
+                      <p class="mono register-tech">{lab.data.technologies.slice(0, 5).join(' · ')}</p>
+                    </div>
+                    <span class="mono register-arrow" aria-hidden="true">→</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="register-note">
+            Other homelab topics are still being documented. They are added here only when their
+            notes and evidence are ready.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .archive-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--midnight-deep);
+    color: var(--paper);
+  }
+
+  .archive-hero-bg {
+    position: absolute;
+    inset: 0;
+  }
+
+  .archive-hero-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.65;
+  }
+
+  .archive-hero-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(9, 12, 16, 0.95) 0%,
+        rgba(9, 12, 16, 0.8) 52%,
+        rgba(9, 12, 16, 0.4) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(9, 12, 16, 0.62),
+        rgba(9, 12, 16, 0.3) 40%,
+        rgba(9, 12, 16, 0.96)
+      );
+  }
+
+  .archive-hero-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.35;
+    background-image: linear-gradient(
+        90deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.16) calc(100% - 1px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.16) calc(100% - 1px)
+      );
+    background-size: 96px 96px, 96px 96px;
+    mask-image: linear-gradient(90deg, transparent, #000 55%, #000);
+  }
+
+  .archive-hero-inner {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2.75rem, 5vw, 4.25rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--signal-red-bright);
+  }
+
+  h1 {
+    margin-top: var(--space-4);
+    font-family: var(--font-display);
+    font-size: clamp(3.6rem, 9vw, 7.5rem);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.015em;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--signal-red-bright);
+  }
+
+  .archive-lead {
+    margin-top: var(--space-5);
+    max-width: 42rem;
+    color: var(--paper-soft);
+    font-size: var(--text-md);
+  }
+
+  .archive-index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) clamp(1.5rem, 4vw, 3rem);
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: 1px solid rgba(233, 224, 208, 0.22);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .archive-index dt {
+    color: var(--time-blue-soft);
+  }
+
+  .archive-index dd {
+    margin: 0.3rem 0 0;
+    color: var(--paper);
+  }
+
+  .feature-section {
+    background-color: var(--midnight);
+    background-image: radial-gradient(
+        ellipse 50% 60% at 90% 0%,
+        rgba(185, 74, 67, 0.12),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 55% 55% at 5% 100%,
+        rgba(119, 149, 177, 0.11),
+        transparent 70%
+      );
+    color: var(--paper);
+  }
+
+  .section-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .section-line span:last-child {
+    color: #9a9da4;
+  }
+
+  .feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+    margin-top: clamp(2rem, 4vw, 3rem);
+  }
+
+  .feature-print {
+    transform: rotate(-1.1deg);
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  .feature-print:hover {
+    transform: rotate(-0.3deg) translateY(-4px);
+  }
+
+  .feature-print img {
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+
+  .feature-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .feature-top,
+  .project-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .feature-top .status {
+    color: var(--paper);
+  }
+
+  .feature-body h2 {
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 6vw, 4.8rem);
+    font-weight: 500;
+    line-height: 0.9;
+  }
+
+  .feature-body h2 em {
+    font-style: italic;
+  }
+
+  .feature-lead {
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+    line-height: 1.24;
+    color: var(--paper-soft);
+  }
+
+  .feature-text {
+    color: #b9b3a8;
+    font-size: var(--text-sm);
+    line-height: 1.7;
+  }
+
+  .feature-facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: var(--space-3) var(--space-5);
+    width: 100%;
+    margin: 0;
+    padding-block: var(--space-4);
+    border-block: 1px solid rgba(233, 224, 208, 0.16);
+  }
+
+  .feature-facts > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .feature-facts dt {
+    margin-bottom: 0.25rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .feature-facts dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--paper);
+  }
+
+  .feature-tags .tag {
+    border-color: rgba(233, 224, 208, 0.24);
+    color: var(--paper-soft);
+  }
+
+  /* Other projects */
+  .project-files {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .project-file {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+
+  .project-print {
+    transform: rotate(1deg);
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  .project-print:hover {
+    transform: rotate(0deg) translateY(-4px);
+  }
+
+  .project-print img {
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: left top;
+  }
+
+  .project-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .project-top {
+    border-bottom-color: var(--hairline);
+    color: var(--fg-muted);
+  }
+
+  .project-top .status {
+    color: var(--fg);
+  }
+
+  .project-body h3 {
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 5vw, 3.8rem);
+    font-weight: 500;
+    line-height: 0.94;
+  }
+
+  .project-lead {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+    line-height: 1.28;
+    color: var(--fg);
+  }
+
+  .project-text {
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+  }
+
+  .project-highlights {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    list-style: "-  ";
+    padding-left: 1rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .project-highlights li::marker {
+    color: var(--accent);
+  }
+
+  /* Homelab */
+  .homelab-section {
+    background-color: var(--midnight-deep);
+    background-image: radial-gradient(
+        ellipse 55% 55% at 92% 8%,
+        rgba(119, 149, 177, 0.13),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 45% 45% at 4% 95%,
+        rgba(185, 74, 67, 0.1),
+        transparent 70%
+      );
+    color: var(--paper);
+  }
+
+  .homelab-section :global(.sec-head h2) {
+    color: var(--paper);
+  }
+
+  .homelab-section :global(.sec-subtitle) {
+    color: var(--paper-soft);
+  }
+
+  .homelab-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .homelab-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .homelab-plate figcaption {
+    color: #9a9da4;
+  }
+
+  .homelab-motto {
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    line-height: 1.12;
+    color: var(--paper);
+  }
+
+  .homelab-text {
+    color: #b9b3a8;
+    font-size: var(--text-sm);
+    line-height: 1.7;
+  }
+
+  .lab-register {
+    border: 1px solid rgba(119, 149, 177, 0.3);
+    background: rgba(8, 12, 17, 0.55);
+  }
+
+  .register-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.18);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .register-head span:last-child {
+    color: #9a9da4;
+  }
+
+  .lab-register ol {
+    list-style: none;
+  }
+
+  .lab-register li {
+    border-bottom: 1px solid rgba(233, 224, 208, 0.12);
+  }
+
+  .lab-register a {
+    display: grid;
+    grid-template-columns: 3.6rem minmax(0, 1fr) 1.5rem;
+    gap: var(--space-4);
+    align-items: baseline;
+    padding: var(--space-4) var(--space-5);
+    color: var(--paper);
+    text-decoration: none;
+    transition: background var(--dur-fast) var(--ease);
+  }
+
+  .lab-register a:hover {
+    background: rgba(119, 149, 177, 0.1);
+  }
+
+  .register-code {
+    font-size: var(--text-xs);
+    color: var(--signal-red-bright);
+  }
+
+  .register-meta {
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #9a9da4;
+  }
+
+  .lab-register h3 {
+    margin-top: 0.2rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 2.1vw, 1.65rem);
+    font-weight: 500;
+    line-height: 1.08;
+    transition: color var(--dur-fast) var(--ease);
+  }
+
+  .lab-register a:hover h3 {
+    color: var(--signal-red-bright);
+  }
+
+  .register-tech {
+    margin-top: 0.35rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+    color: #8fa8bd;
+  }
+
+  .register-arrow {
+    align-self: center;
+    font-size: var(--text-xs);
+    color: var(--time-blue-soft);
+  }
+
+  .register-note {
+    padding: var(--space-4) var(--space-5);
+    color: #9a9da4;
+    font-size: var(--text-xs);
+    line-height: 1.65;
+  }
+
+  @media (max-width: 960px) {
+    .feature,
+    .project-file,
+    .homelab-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .feature-print,
+    .project-print {
+      max-width: 38rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .feature-facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lab-register a {
+      grid-template-columns: 3rem minmax(0, 1fr) 1rem;
+      gap: var(--space-3);
+      padding: var(--space-4);
+    }
+
+    .register-arrow {
+      display: none;
+    }
+
+    .archive-index {
+      gap: var(--space-3) var(--space-5);
+    }
+  }
+</style>

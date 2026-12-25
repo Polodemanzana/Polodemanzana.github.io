@@ -1,0 +1,308 @@
+---
+interface Area {
+  name: string;
+  description?: string;
+  technologies: string[];
+}
+
+interface Props {
+  areas: Area[];
+  crossCutting?: Area[];
+}
+
+const { areas, crossCutting = [] } = Astro.props;
+---
+
+<figure class="system-map" aria-labelledby="system-map-caption">
+  <figcaption id="system-map-caption" class="map-cap mono">
+    <span>FIG. 02 — Four technical areas</span>
+    <span>Collaborative work · Time / Archive</span>
+  </figcaption>
+
+  <div class="map-core">
+    <span class="mono core-label">Project Sentinel — Core</span>
+    <strong>Integrated SOC + SOAR + Kubernetes Security platform</strong>
+    <span class="mono core-meta">Proxmox · 4 members · IN DEVELOPMENT</span>
+  </div>
+
+  <div class="map-rail" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
+  </div>
+
+  <ol class="map-nodes">
+    {
+      areas.map((area, i) => (
+        <li class={`map-node${i % 2 === 1 ? ' map-node--red' : ''}`}>
+          <div class="node-head mono">
+            <span>{String(i + 1).padStart(2, '0')}</span>
+            <span>Team area</span>
+          </div>
+          <h3>{area.name}</h3>
+          <p class="mono node-tech">{area.technologies.slice(0, 7).join(' · ')}</p>
+        </li>
+      ))
+    }
+  </ol>
+
+  {
+    crossCutting.length > 0 && (
+      <div class="map-crosscut">
+        <p class="mono crosscut-label">Cross-cutting work</p>
+        <ul>
+          {crossCutting.map((item) => (
+            <li>
+              <span class="mono crosscut-name">{item.name}</span>
+              <span class="mono crosscut-tech">{item.technologies.join(' · ')}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  <p class="map-note">
+    Logical map of the four main technical areas and the two cross-cutting workstreams documented
+    in the public repository. It does not indicate a deployment order or individual authorship.
+  </p>
+</figure>
+
+<style>
+  .system-map {
+    margin: 0 0 clamp(2.5rem, 5vw, 4rem);
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    border: 1px solid rgba(119, 149, 177, 0.32);
+    border-radius: var(--radius-photo);
+    background-color: #0b0f14;
+    background-image: linear-gradient(
+        90deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.09) calc(100% - 1px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(100% - 1px),
+        rgba(119, 149, 177, 0.09) calc(100% - 1px)
+      ),
+      radial-gradient(
+        ellipse 60% 80% at 85% 0%,
+        rgba(185, 74, 67, 0.14),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 60% 70% at 10% 100%,
+        rgba(119, 149, 177, 0.14),
+        transparent 70%
+      );
+    background-size: 72px 72px, 72px 72px, auto, auto;
+    color: var(--paper);
+    box-shadow: 0 26px 55px -32px rgba(0, 0, 0, 0.9);
+  }
+
+  .map-cap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.16);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .map-cap span:last-child {
+    color: #9a9da4;
+  }
+
+  .map-core {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-block: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid rgba(119, 149, 177, 0.45);
+    border-left: 2px solid var(--signal-red-bright);
+    background: rgba(15, 22, 30, 0.72);
+  }
+
+  .core-label {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--signal-red-bright);
+  }
+
+  .map-core strong {
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+    font-weight: 500;
+    line-height: 1.15;
+  }
+
+  .core-meta {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
+    color: #9a9da4;
+  }
+
+  .map-rail {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    height: 26px;
+    margin-bottom: 0;
+  }
+
+  .map-rail span {
+    position: relative;
+  }
+
+  .map-rail span::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1px;
+    height: 100%;
+    background: rgba(119, 149, 177, 0.5);
+  }
+
+  .map-nodes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+  }
+
+  .map-node {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid rgba(119, 149, 177, 0.28);
+    border-top: 2px solid var(--time-blue);
+    background: rgba(13, 19, 26, 0.78);
+  }
+
+  .map-node--red {
+    border-top-color: var(--signal-red-bright);
+  }
+
+  .node-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8e8980;
+  }
+
+  .node-head span:first-child {
+    color: var(--time-blue-soft);
+  }
+
+  .map-node--red .node-head span:first-child {
+    color: var(--signal-red-bright);
+  }
+
+  .map-node h3 {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--paper);
+  }
+
+  .node-tech {
+    font-size: 0.6rem;
+    line-height: 1.55;
+    letter-spacing: 0.02em;
+    color: #9a9da4;
+  }
+
+  .map-crosscut {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: baseline;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid rgba(233, 224, 208, 0.16);
+  }
+
+  .crosscut-label {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--signal-red-bright);
+  }
+
+  .map-crosscut ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    list-style: none;
+  }
+
+  .map-crosscut li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    align-items: baseline;
+  }
+
+  .crosscut-name {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--paper);
+  }
+
+  .crosscut-tech {
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+    color: #9a9da4;
+  }
+
+  .map-note {
+    margin-top: var(--space-4);
+    font-size: var(--text-2xs);
+    line-height: 1.6;
+    color: #9a9da4;
+  }
+
+  @media (max-width: 1000px) {
+    .map-rail {
+      display: none;
+    }
+
+    .map-nodes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: var(--space-2);
+    }
+
+    .map-node h3 {
+      font-size: var(--text-sm);
+    }
+
+    .node-head {
+      font-size: var(--text-2xs);
+    }
+
+    .node-tech {
+      font-size: var(--text-2xs);
+    }
+
+    .map-crosscut {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .map-nodes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
