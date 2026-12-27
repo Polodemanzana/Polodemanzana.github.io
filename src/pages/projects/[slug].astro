@@ -3,25 +3,33 @@ import type { GetStaticPaths } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
+import ProjectNav from '../../components/ProjectNav.astro';
+import { localizePath, type Lang } from '../../i18n/config';
+import { siteCopy } from '../../i18n/pages/site';
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const projects = await getCollection('projects');
   return projects
-    .filter((project) => !project.data.draft && project.id !== 'sentinel')
+    .filter((project) => !project.data.draft)
+    .filter((project) => !project.id.startsWith('es/'))
+    .filter((project) => project.id !== 'sentinel' && project.id !== 'obranta')
     .map((project) => ({ params: { slug: project.id }, props: { project } }));
 };
 
 interface Props {
   project: CollectionEntry<'projects'>;
+  lang?: Lang;
 }
 
-const { project } = Astro.props;
+const { project, lang = 'en' } = Astro.props;
+const c = siteCopy[lang].projectDetail;
 const p = project.data;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
 const heroImage = p.screenshots[0]?.src ?? p.image;
 ---
 
-<Base title={p.name} description={p.description}>
+<Base title={lang === 'es' ? `${p.name} — Proyecto` : p.name} description={p.description} lang={lang}>
   <header class="project-hero">
     {
       heroImage && (
@@ -34,12 +42,12 @@ const heroImage = p.screenshots[0]?.src ?? p.image;
     <div class="project-hero-grid" aria-hidden="true"></div>
 
     <div class="container project-hero-inner">
-      <a class="back mono" href={`${base}/projects/`}>
-        <span aria-hidden="true">←</span> Project archive
+      <a class="back mono" href={href('/projects/')}>
+        <span aria-hidden="true">←</span> {c.back}
       </a>
       <div class="hero-meta mono">
         <span>{p.code} — {p.category}</span>
-        <span>Project file</span>
+        <span>{c.projectFile}</span>
       </div>
       <div class="hero-title-row">
         <h1>{p.name}</h1>
@@ -53,24 +61,24 @@ const heroImage = p.screenshots[0]?.src ?? p.image;
         {
           p.repo && (
             <a class="btn btn--primary" href={p.repo} rel="noopener noreferrer" target="_blank">
-              Repository on GitHub ↗
+              {c.repositoryGithub}
             </a>
           )
         }
-        <a class="link-arrow" href={`${base}/projects/`}>
-          Back to archive <span class="arrow" aria-hidden="true">→</span>
+        <a class="link-arrow" href={href('/projects/')}>
+          {c.backToArchive} <span class="arrow" aria-hidden="true">→</span>
         </a>
       </div>
     </div>
   </header>
 
-  <section class="section on-paper" aria-labelledby="overview-title">
+  <section class="section on-paper section--diag section--diag--deep" aria-labelledby="overview-title">
     <div class="container">
       <SectionHeading
         index="01"
-        label="Overview — Project context"
-        title="What NEXUS"
-        titleItalic="is."
+        label={c.overviewLabel}
+        title={c.overviewTitle}
+        titleItalic={c.overviewTitleEm}
         id="overview-title"
       />
       <div class="overview-grid" data-reveal>
@@ -82,22 +90,22 @@ const heroImage = p.screenshots[0]?.src ?? p.image;
           }
           {p.contribution && <p class="contribution mono">{p.contribution}</p>}
         </div>
-        <aside class="overview-facts" aria-label="Project facts">
+        <aside class="overview-facts" aria-label={c.factsAria}>
           <div>
-            <p class="mono fact-label">File</p>
+            <p class="mono fact-label">{c.file}</p>
             <p>{p.code} · {p.category}</p>
           </div>
           <div>
-            <p class="mono fact-label">Status</p>
+            <p class="mono fact-label">{c.status}</p>
             <p>{p.status}</p>
           </div>
           <div>
-            <p class="mono fact-label">Repository</p>
+            <p class="mono fact-label">{c.repository}</p>
             {
               p.repo ? (
                 <a href={p.repo} rel="noopener noreferrer" target="_blank">github.com/Polodemanzana/Nexus ↗</a>
               ) : (
-                <p>Not public</p>
+                <p>{c.notPublic}</p>
               )
             }
           </div>
@@ -110,11 +118,11 @@ const heroImage = p.screenshots[0]?.src ?? p.image;
     <div class="container">
       <SectionHeading
         index="02"
-        label="Scope — Documented areas"
-        title="What the project"
-        titleItalic="includes."
+        label={c.scopeLabel}
+        title={c.scopeTitle}
+        titleItalic={c.scopeTitleEm}
         id="parts-title"
-        subtitle="These points come from the repository README and status document. They describe what the project documents as implemented; the desktop binary is built through the repository workflow."
+        subtitle={c.scopeSubtitle}
       />
       <ol class="parts-grid" data-reveal>
         {
@@ -140,27 +148,18 @@ const heroImage = p.screenshots[0]?.src ?? p.image;
     <div class="container">
       <SectionHeading
         index="03"
-        label="Stack — Technical file"
-        title="Tools and"
-        titleItalic="delivery."
+        label={c.stackLabel}
+        title={c.stackTitle}
+        titleItalic={c.stackTitleEm}
         id="stack-title"
       />
       <div class="stack-grid" data-reveal>
-        <ul class="tag-list" aria-label={`Technologies in ${p.name}`}>
+        <ul class="tag-list" aria-label={c.techAria(p.name)}>
           {p.tech.map((tech) => <li class="tag">{tech}</li>)}
         </ul>
-        <p class="stack-note">
-          Local-first architecture: user data stays in a local SQLite database and data folder.
-          The interface is written in Spanish and provides dark and light themes. The repository
-          documents tests, typecheck and production build commands; the Windows installer is built
-          with the Tauri 2 workflow in GitHub Actions.
-        </p>
+        <p class="stack-note">{c.stackNote}</p>
       </div>
-      <p class="body-copy" data-reveal>
-        NEXUS is included in the archive as a personal project because its scope, implementation
-        status and open limits are documented. No performance claims, user numbers or release
-        metrics are published here.
-      </p>
+      <p class="body-copy" data-reveal>{c.bodyCopy}</p>
     </div>
   </section>
 
@@ -170,11 +169,11 @@ const heroImage = p.screenshots[0]?.src ?? p.image;
         <div class="container">
           <SectionHeading
             index="04"
-            label="Screenshots — Own captures"
-            title="Project"
-            titleItalic="screens."
+            label={c.shotsLabel}
+            title={c.shotsTitle}
+            titleItalic={c.shotsTitleEm}
             id="shots-title"
-            subtitle="Real screenshots from the NEXUS repository. They show the empty demo library."
+            subtitle={c.shotsSubtitle}
           />
           <div class="screens-grid" data-reveal>
             {p.screenshots.map((shot) => (
@@ -200,23 +199,22 @@ const heroImage = p.screenshots[0]?.src ?? p.image;
     <div class="container">
       <div class="repo-row" data-reveal>
         <div>
-          <p class="mono repo-label">Repository &amp; documentation</p>
-          <h2 id="repo-title">{p.name} on GitHub.</h2>
-          <p class="repo-text">
-            The public repository contains the README, architecture documents, status notes,
-            screenshots and the packaging workflow.
-          </p>
+          <p class="mono repo-label">{c.repoLabel}</p>
+          <h2 id="repo-title">{c.repoTitle(p.name)}</h2>
+          <p class="repo-text">{c.repoText}</p>
         </div>
         {
           p.repo && (
             <a class="btn btn--primary" href={p.repo} rel="noopener noreferrer" target="_blank">
-              Open repository ↗
+              {c.openRepo}
             </a>
           )
         }
       </div>
     </div>
   </section>
+
+  <ProjectNav current="nexus" lang={lang} />
 </Base>
 
 <style>
@@ -392,7 +390,7 @@ const heroImage = p.screenshots[0]?.src ?? p.image;
     gap: var(--space-4);
     padding: var(--space-5);
     border: 1px solid var(--hairline);
-    background: rgba(255, 250, 240, 0.35);
+    background: var(--paper-card);
   }
 
   .overview-facts > div {

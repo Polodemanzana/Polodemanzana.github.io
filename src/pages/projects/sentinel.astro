@@ -4,84 +4,45 @@ import Base from '../../layouts/Base.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import SentinelMap from '../../components/SentinelMap.astro';
 import SentinelFlow from '../../components/SentinelFlow.astro';
+import ProjectNav from '../../components/ProjectNav.astro';
+import { localizePath, type Lang } from '../../i18n/config';
+import { siteCopy } from '../../i18n/pages/site';
 
-const entry = await getEntry('sentinel', 'overview');
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const c = siteCopy[lang].sentinel;
+const entry = await getEntry('sentinel', lang === 'es' ? 'es/overview' : 'overview');
 if (!entry) {
   throw new Error('PROJECT SENTINEL entry not found.');
 }
 
 const d = entry.data;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const draftCount = (await getCollection('writeups')).filter(
-  (post) =>
-    post.data.draft &&
-    post.data.publicDraft &&
-    !post.data.demo &&
-    post.data.tags.includes('Sentinel'),
-).length;
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+const isLangEntry = (id: string) => (lang === 'es' ? id.startsWith('es/') : !id.startsWith('es/'));
+const draftCount = (await getCollection('writeups'))
+  .filter((post) => isLangEntry(post.id))
+  .filter(
+    (post) =>
+      post.data.draft &&
+      post.data.publicDraft &&
+      !post.data.demo &&
+      post.data.tags.includes('Sentinel'),
+  ).length;
 const statusColumns = [
-  { title: 'Implemented', items: d.implemented, tone: 'done' },
-  { title: 'In development', items: d.inDevelopment, tone: 'wip' },
-  { title: 'Planned', items: d.planned, tone: 'next' },
+  { title: c.statusColumns[0].title, items: d.implemented, tone: 'done' },
+  { title: c.statusColumns[1].title, items: d.inDevelopment, tone: 'wip' },
+  { title: c.statusColumns[2].title, items: d.planned, tone: 'next' },
 ];
-const integrationPoints = [
-  {
-    code: '01',
-    title: 'APIs',
-    text: 'Tools expose different interfaces, authentication methods and data formats. Each connection has to be defined and tested instead of assumed.',
-  },
-  {
-    code: '02',
-    title: 'Integrations between tools',
-    text: 'Events, alerts, cases and indicators must keep their context when they move from one platform to another.',
-  },
-  {
-    code: '03',
-    title: 'Automation',
-    text: 'Shuffle and Python scripts are intended for bounded, repeatable steps. Consequential actions are candidates for analyst review.',
-  },
-  {
-    code: '04',
-    title: 'Controlled scenarios',
-    text: 'Planned tests run inside the isolated, authorised laboratory, with reproducible procedures and expected results.',
-  },
-  {
-    code: '05',
-    title: 'Validation',
-    text: 'A configuration is not treated as operational until its test and evidence are recorded in the repository.',
-  },
-  {
-    code: '06',
-    title: 'Evidence records',
-    text: 'Scenarios, actions and outputs are documented so that conclusions can be reviewed and repeated.',
-  },
-];
-const metrics = [
-  { code: 'M-01', name: 'Mean Time to Detect (MTTD)', text: 'Time between the controlled activity and its detection.' },
-  { code: 'M-02', name: 'Mean Time to Respond (MTTR)', text: 'Time between detection and a coordinated response step.' },
-  { code: 'M-03', name: 'Detection rate', text: 'Share of controlled scenarios that the workflow detects.' },
-  { code: 'M-04', name: 'False-positive rate', text: 'Noise produced by the detection layer in the controlled environment.' },
-];
-const rolePillars = [
-  {
-    title: 'Coordinate',
-    text: 'Keep four technical areas aligned and the shared work visible across the team.',
-  },
-  {
-    title: 'Supervise the architecture',
-    text: 'Review component boundaries, information flows and dependencies between areas.',
-  },
-  {
-    title: 'Support the team',
-    text: 'Help members investigate, configure and solve problems, and take part across areas when needed.',
-  },
-];
+const integrationPoints = c.integrationPoints;
+const metrics = c.metrics;
+const rolePillars = c.rolePillars;
 ---
 
-<Base
-  title="PROJECT SENTINEL"
-  description="PROJECT SENTINEL: an integrated SOC, SOAR and Kubernetes Security platform designed around Proxmox. Collaborative project of four members, in development."
->
+<Base title={lang === 'es' ? 'PROJECT SENTINEL — Proyecto' : 'PROJECT SENTINEL'} description={c.seoDescription} lang={lang}>
   <header class="project-hero">
     <div class="project-hero-bg" aria-hidden="true">
       <img src={`${base}/img/sentinel.webp`} alt="" width="1392" height="752" fetchpriority="high" decoding="async" />
@@ -90,76 +51,74 @@ const rolePillars = [
     <div class="project-hero-grid" aria-hidden="true"></div>
 
     <div class="container project-hero-inner">
-      <a class="back mono" href={`${base}/projects/`}>
-        <span aria-hidden="true">←</span> Project archive
+      <a class="back mono" href={href('/projects/')}>
+        <span aria-hidden="true">←</span> {c.back}
       </a>
 
       <div class="hero-meta mono" aria-hidden="true">
-        <span>Special Collection — File 001</span>
-        <span>Technical dossier</span>
+        <span>{c.heroMetaA}</span>
+        <span>{c.heroMetaB}</span>
       </div>
 
       <div class="hero-title-row">
         <h1>
-          <span class="project-tag mono">Project</span>
+          <span class="project-tag mono">{c.projectTag}</span>
           <span class="project-name">Sentinel</span>
         </h1>
         <p class="hero-role">
           <span class="status">{d.status}</span>
-          <span class="mono">Team of {d.teamSize} · Collaborative work</span>
+          <span class="mono">{c.teamOf(d.teamSize)}</span>
         </p>
       </div>
 
       <p class="tagline">{d.tagline}</p>
 
       <div class="actions hero-actions">
-        <a class="btn btn--primary" href={d.repo} rel="noopener noreferrer" target="_blank">Repository on GitHub ↗</a>
+        <a class="btn btn--primary" href={d.repo} rel="noopener noreferrer" target="_blank">{c.openRepo}</a>
         <a class="link-arrow" href="#overview-title">
-          Read the overview <span class="arrow" aria-hidden="true">↓</span>
+          {c.readOverview} <span class="arrow" aria-hidden="true">↓</span>
         </a>
       </div>
 
       <dl class="facts" data-reveal>
         <div>
-          <dt class="mono">Role</dt>
+          <dt class="mono">{c.role}</dt>
           <dd>{d.role.title}</dd>
         </div>
         <div>
-          <dt class="mono">Status</dt>
+          <dt class="mono">{c.status}</dt>
           <dd>{d.status}</dd>
         </div>
         <div>
-          <dt class="mono">Team</dt>
-          <dd>{d.teamSize} members · collective work</dd>
+          <dt class="mono">{c.team}</dt>
+          <dd>{c.teamValue(d.teamSize)}</dd>
         </div>
         <div>
-          <dt class="mono">Areas</dt>
-          <dd>Infrastructure · SOC · SOAR · K8s</dd>
+          <dt class="mono">{c.areas}</dt>
+          <dd>{c.areasValue}</dd>
         </div>
       </dl>
     </div>
   </header>
 
   <!-- 01 · OVERVIEW -->
-  <section class="section on-paper" aria-labelledby="overview-title">
+  <section class="section on-paper section--diag section--diag--deep" aria-labelledby="overview-title">
     <div class="container">
       <SectionHeading
         index="01"
-        label="Overview — Project context"
-        title="One workflow,"
-        titleItalic="four areas."
+        label={c.overviewLabel}
+        title={c.overviewTitle}
+        titleItalic={c.overviewTitleEm}
         id="overview-title"
       />
       <div class="overview-layout" data-reveal>
         <div class="overview-copy">
           <p class="overview-lead">{d.overview[0]}</p>
           {d.overview.slice(1).map((paragraph) => <p>{paragraph}</p>)}
-          <blockquote class="overview-quote">
-            From isolated tools to a coordinated path: detect, investigate, respond and record.
-          </blockquote>
+          <blockquote class="overview-quote">{c.quote}</blockquote>
         </div>
-        <aside class="overview-objectives" aria-label="Project objectives">
-          <p class="col-title mono">Project objectives</p>
+        <aside class="overview-objectives" aria-label={c.objectivesAria}>
+          <p class="col-title mono">{c.objectives}</p>
           <ol class="numbered-list">
             {
               d.objectives.map((item, i) => (
@@ -180,28 +139,22 @@ const rolePillars = [
     <div class="container">
       <SectionHeading
         index="02"
-        label="Architecture — Reference flow"
-        title="From controlled attack"
-        titleItalic="to evidence."
+        label={c.architectureLabel}
+        title={c.architectureTitle}
+        titleItalic={c.architectureTitleEm}
         id="architecture-title"
-        subtitle="The conceptual path that connects detection, investigation, automation and response. The diagram explains the intended relationships between stages."
+        subtitle={c.architectureSubtitle}
       />
       <div data-reveal>
-        <SentinelFlow stages={d.architecture} />
+        <SentinelFlow stages={d.architecture} lang={lang} />
       </div>
       <div class="arch-notes" data-reveal>
-        <div>
-          <p class="mono arch-note-label">Detection feeds investigation</p>
-          <p>Alerts from Wazuh, Suricata, Zeek and Cowrie are meant to arrive with enough context to become a case instead of an isolated notification.</p>
-        </div>
-        <div>
-          <p class="mono arch-note-label">Automation supports the analyst</p>
-          <p>Shuffle and Python scripts handle bounded, repeatable steps. Decisions that change the environment remain subject to analyst review.</p>
-        </div>
-        <div>
-          <p class="mono arch-note-label">Every stage leaves a record</p>
-          <p>Evidence and metrics close the loop, so the workflow can be reviewed, explained and repeated after each controlled scenario.</p>
-        </div>
+        {c.archNotes.map((note) => (
+          <div>
+            <p class="mono arch-note-label">{note.label}</p>
+            <p>{note.text}</p>
+          </div>
+        ))}
       </div>
     </div>
   </section>
@@ -211,14 +164,14 @@ const rolePillars = [
     <div class="container">
       <SectionHeading
         index="03"
-        label="Architecture — Project areas"
-        title="Four areas,"
-        titleItalic="one platform."
+        label={c.areasLabel}
+        title={c.areasTitle}
+        titleItalic={c.areasTitleEm}
         id="areas-title"
-        subtitle="The four main technical areas are collaborative team work. The tools documented in the repository are listed here; documented deployment progress is described under Project status."
+        subtitle={c.areasSubtitle}
       />
       <div data-reveal>
-        <SentinelMap areas={d.areas} crossCutting={d.crossCutting} />
+        <SentinelMap areas={d.areas} crossCutting={d.crossCutting} lang={lang} />
       </div>
       <ol class="area-list" data-reveal>
         {
@@ -229,7 +182,7 @@ const rolePillars = [
                 <h3>{area.name}</h3>
                 {area.description && <p>{area.description}</p>}
               </div>
-              <ul class="tag-list area-tech" aria-label={`Technologies in ${area.name}`}>
+              <ul class="tag-list area-tech" aria-label={c.techAria(area.name)}>
                 {area.technologies.map((tech) => <li class="tag">{tech}</li>)}
               </ul>
             </li>
@@ -240,10 +193,10 @@ const rolePillars = [
         {
           d.crossCutting.map((item) => (
             <article class="crosscut-item">
-              <p class="mono crosscut-label">Cross-cutting</p>
+              <p class="mono crosscut-label">{c.crosscut}</p>
               <h3>{item.name}</h3>
               <p>{item.description}</p>
-              <ul class="tag-list" aria-label={`Technologies in ${item.name}`}>
+              <ul class="tag-list" aria-label={c.techAria(item.name)}>
                 {item.technologies.map((tech) => <li class="tag">{tech}</li>)}
               </ul>
             </article>
@@ -258,11 +211,11 @@ const rolePillars = [
     <div class="container">
       <SectionHeading
         index="04"
-        label="Integration — Validation and evidence"
-        title="The hard part is"
-        titleItalic="the connection."
+        label={c.integrationLabel}
+        title={c.integrationTitle}
+        titleItalic={c.integrationTitleEm}
         id="integration-title"
-        subtitle="An integrated platform is more than a list of tools. Integration and validation are shared responsibilities across the four members."
+        subtitle={c.integrationSubtitle}
       />
       <ol class="integration-grid" data-reveal>
         {
@@ -278,8 +231,8 @@ const rolePillars = [
 
       <div class="metrics-board" data-reveal>
         <div class="metrics-head mono">
-          <span>Metrics the project intends to evaluate</span>
-          <span>Evaluation target · no values reported</span>
+          <span>{c.metricsHeadA}</span>
+          <span>{c.metricsHeadB}</span>
         </div>
         <ul class="metric-list">
           {
@@ -290,16 +243,12 @@ const rolePillars = [
                   <h3>{metric.name}</h3>
                   <p>{metric.text}</p>
                 </div>
-                <span class="mono metric-state">Target only</span>
+                <span class="mono metric-state">{c.metricState}</span>
               </li>
             ))
           }
         </ul>
-        <p class="metrics-note">
-          No metric values are published on this page. The repository records individual test
-          reports and evidence, such as the Kubernetes staging tests K8S-01 to K8S-03; those
-          records do not replace an aggregated evaluation, and the project does not present one yet.
-        </p>
+        <p class="metrics-note">{c.metricsNote}</p>
       </div>
     </div>
   </section>
@@ -309,19 +258,19 @@ const rolePillars = [
     <div class="container">
       <SectionHeading
         index="05"
-        label="Leadership — My role"
-        title="Technical Project Lead"
-        titleItalic="& Cybersecurity Engineer"
+        label={c.roleLabel}
+        title={c.roleTitle}
+        titleItalic={c.roleTitleEm}
         id="role-title"
-        subtitle="My contribution is transversal: I coordinate the technical work and support the four areas without claiming individual authorship of every component."
+        subtitle={c.roleSubtitle}
       />
 
       <div class="role-banner" data-reveal>
         <div>
-          <p class="mono role-kicker">Role in PROJECT SENTINEL</p>
+          <p class="mono role-kicker">{c.roleKicker}</p>
           <p class="role-title">{d.role.title}</p>
         </div>
-        <p class="mono role-fact">Collective project · {d.teamSize} members · shared authorship</p>
+        <p class="mono role-fact">{c.roleFact(d.teamSize)}</p>
       </div>
 
       <div class="role-pillars" data-reveal>
@@ -339,16 +288,11 @@ const rolePillars = [
       <div class="leadership" data-reveal>
         <div class="leadership-intro">
           <p class="leadership-summary">{d.role.summary}</p>
-          <p class="collaboration-note">
-            PROJECT SENTINEL is a collaborative project of {d.teamSize} members. The four technical
-            areas are team work and authorship is collective. This role coordinates and supports
-            the project; it does not imply individual authorship of every tool, integration or
-            deployment.
-          </p>
+          <p class="collaboration-note">{c.collaborationNote(d.teamSize)}</p>
         </div>
         <div class="leadership-lists">
           <div>
-            <h3 class="col-title mono">What the role covers</h3>
+            <h3 class="col-title mono">{c.roleCovers}</h3>
             <ul class="numbered-list">
               {
                 d.role.responsibilities.map((item, i) => (
@@ -363,14 +307,11 @@ const rolePillars = [
           {
             d.role.coordination.length > 0 && (
               <div class="shared">
-                <h3 class="col-title mono">Shared responsibilities I help coordinate</h3>
+                <h3 class="col-title mono">{c.sharedTitle}</h3>
                 <ul class="tag-list">
                   {d.role.coordination.map((item) => <li class="tag">{item}</li>)}
                 </ul>
-                <p class="muted note">
-                  Integration, testing, validation and documentation are responsibilities shared
-                  by all four members.
-                </p>
+                <p class="muted note">{c.sharedNote}</p>
               </div>
             )
           }
@@ -384,24 +325,19 @@ const rolePillars = [
     <div class="container">
       <SectionHeading
         index="06"
-        label="Status — Documented progress"
-        title="Project status:"
-        titleItalic="in development."
+        label={c.statusLabel}
+        title={c.statusTitle}
+        titleItalic={c.statusTitleEm}
         id="status-title"
-        subtitle={`Status reviewed on ${d.statusReviewed} from the public repository documentation. The overall project remains in development.`}
+        subtitle={c.statusSubtitle(d.statusReviewed)}
       />
 
       <div class="status-banner" data-reveal>
         <div>
-          <p class="mono status-kicker">Overall status</p>
+          <p class="mono status-kicker">{c.overallStatus}</p>
           <p class="status-value">{d.status}</p>
         </div>
-        <p class="status-banner-note">
-          The breakdown below uses only statements documented in the public repository. The
-          "Implemented" column includes documented installation and staging validation; it does not
-          imply production deployment. Components without confirmed status stay under the general
-          project status.
-        </p>
+        <p class="status-banner-note">{c.statusBannerNote}</p>
       </div>
 
       <div class="status-grid" data-reveal>
@@ -412,17 +348,13 @@ const rolePillars = [
               {col.items.length > 0 ? (
                 <ul class="status-list">{col.items.map((item) => <li>{item}</li>)}</ul>
               ) : (
-                <p class="muted status-empty">No confirmed items.</p>
+                <p class="muted status-empty">{c.noConfirmed}</p>
               )}
             </div>
           ))
         }
       </div>
-      <p class="status-source">
-        Sources: virtual machine inventory, Kubernetes &amp; Cloud README, test reports K8S-01 to
-        K8S-03, and service documentation in the public repository. No results are inferred for
-        components whose status is not documented.
-      </p>
+      <p class="status-source">{c.statusSource}</p>
     </div>
   </section>
 
@@ -431,18 +363,18 @@ const rolePillars = [
     <div class="container">
       <SectionHeading
         index="07"
-        label="Documentation — Repository and notes"
-        title="Repository &amp;"
-        titleItalic="Field Notes."
+        label={c.docsLabel}
+        title={c.docsTitle}
+        titleItalic={c.docsTitleEm}
         id="docs-title"
-        subtitle="The public repository is the source of truth for architecture, tests and evidence. Related Field Notes are published as public drafts while they remain works in progress."
+        subtitle={c.docsSubtitle}
       />
 
       <div class="docs-layout">
         <div class="docs-main" data-reveal>
           <div class="docs-head mono">
-            <span>Public documentation</span>
-            <span>GitHub · main branch</span>
+            <span>{c.docsHeadA}</span>
+            <span>{c.docsHeadB}</span>
           </div>
           <ul class="docs-list">
             {
@@ -458,35 +390,30 @@ const rolePillars = [
             }
           </ul>
           <a class="link-arrow docs-repo-link" href={d.repo} rel="noopener noreferrer" target="_blank">
-            PROJECT SENTINEL on GitHub <span class="arrow" aria-hidden="true">↗</span>
+            {c.repoLink} <span class="arrow" aria-hidden="true">↗</span>
           </a>
         </div>
 
         <aside class="notes-panel" aria-labelledby="related-notes-title" data-reveal>
-          <p class="mono panel-label">Related Field Notes</p>
-          <h3 id="related-notes-title">Technical notes in draft.</h3>
+          <p class="mono panel-label">{c.relatedNotes}</p>
+          <h3 id="related-notes-title">{c.relatedTitle}</h3>
           {
             draftCount > 0 ? (
-              <p>
-                {draftCount} Sentinel notes are public drafts: architecture, layered detection,
-                incident response and Kubernetes monitoring. They are marked DRAFT and remain works
-                in progress, not completed or formally published research.
-              </p>
+              <p>{c.relatedCount(draftCount)}</p>
             ) : (
-              <p>No Sentinel Field Notes are available yet.</p>
+              <p>{c.relatedNone}</p>
             )
           }
-          <p class="muted notes-small">
-            Public drafts appear in Field Notes with a DRAFT label. The archive lists every
-            published note and intentional public draft.
-          </p>
-          <a class="btn btn--primary" href={`${base}/writeups/`}>
-            Open Field Notes archive <span aria-hidden="true">→</span>
+          <p class="muted notes-small">{c.relatedSmall}</p>
+          <a class="btn btn--primary" href={href('/writeups/')}>
+            {c.openNotes} <span aria-hidden="true">→</span>
           </a>
         </aside>
       </div>
     </div>
   </section>
+
+  <ProjectNav current="sentinel" lang={lang} />
 </Base>
 
 <style>
@@ -832,7 +759,7 @@ const rolePillars = [
     padding: var(--space-5);
     border: 1px solid var(--hairline);
     border-top: 2px solid var(--accent);
-    background: rgba(255, 250, 240, 0.35);
+    background: var(--paper-card);
   }
 
   .crosscut-label {
@@ -1107,7 +1034,7 @@ const rolePillars = [
     margin-bottom: var(--space-6);
     padding: var(--space-5) var(--space-6);
     border-left: 2px solid var(--accent);
-    background: rgba(255, 250, 240, 0.4);
+    background: var(--paper-card);
   }
 
   .status-kicker {
@@ -1392,6 +1319,12 @@ const rolePillars = [
 
     .facts > div:nth-child(3) {
       padding-left: 0;
+    }
+  }
+
+  @media (max-width: 340px) {
+    .status-value {
+      font-size: 1.7rem;
     }
   }
 </style>

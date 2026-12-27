@@ -20,15 +20,22 @@ const projects = defineCollection({
     image: z.string().optional(),
     imageAlt: z.string().default(''),
     imageCaption: z.string().default(''),
+    imageWidth: z.number().int().positive().default(1440),
+    imageHeight: z.number().int().positive().default(900),
     screenshots: z
       .array(
         z.object({
           src: z.string(),
           alt: z.string(),
           caption: z.string().default(''),
+          code: z.string().default(''),
+          module: z.string().default(''),
         }),
       )
       .default([]),
+    architecture: z.array(z.string()).default([]),
+    decisions: z.array(z.string()).default([]),
+    accent: z.enum(['signal', 'warm']).default('signal'),
     order: z.number().default(10),
     draft: z.boolean().default(false),
   }),

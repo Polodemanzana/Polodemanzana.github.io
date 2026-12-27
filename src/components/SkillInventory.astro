@@ -1,112 +1,192 @@
 ---
 import {
   SKILL_DOMAIN_ORDER,
+  skillsByState,
   skillsExploring,
   skillsInUse,
+  skillsProjectExperience,
+  technologyTotal,
   type SkillDomain,
+  type SkillState,
 } from '../data/skills';
+import {
+  developmentResources,
+  getSkillDomainLabel,
+  localizeResource,
+  localizeSkill,
+  type LocalizedSkillItem,
+} from '../i18n/data';
+import type { Lang } from '../i18n/config';
+import { components } from '../i18n/components';
 
-const inUseIndex = new Map(skillsInUse.map((item, i) => [item.name, i + 1]));
-const exploringIndex = new Map(skillsExploring.map((item, i) => [item.name, i + 1]));
+interface Props {
+  lang?: Lang;
+}
 
-const inUseGroups = SKILL_DOMAIN_ORDER.map((domain) => ({
-  domain,
-  items: skillsInUse.filter((item) => item.domain === domain),
-})).filter((group) => group.items.length > 0);
+const { lang = 'en' } = Astro.props;
+const c = components[lang].skills;
 
-const exploringGroups = SKILL_DOMAIN_ORDER.map((domain) => ({
-  domain,
-  items: skillsExploring.filter((item) => item.domain === domain),
-})).filter((group) => group.items.length > 0);
+type InventoryPanel = {
+  state: SkillState;
+  code: string;
+  id: string;
+  title: string;
+  lead: string;
+  variant: 'inuse' | 'project' | 'exploring';
+  items: LocalizedSkillItem[];
+  count: number;
+  groups: { domain: SkillDomain; domainLabel: string; items: LocalizedSkillItem[] }[];
+  indexByName: Map<string, number>;
+};
+
+const plural = (count: number, forms: readonly [string, string]) =>
+  `${count} ${count === 1 ? forms[0] : forms[1]}`;
+
+function buildPanel(panel: Omit<InventoryPanel, 'items' | 'count' | 'groups' | 'indexByName'>): InventoryPanel {
+  const rawItems = skillsByState[panel.state];
+  const items = rawItems.map((item) => localizeSkill(item, lang));
+  const uniqueCount = new Set(rawItems.map((item) => item.name)).size;
+
+  return {
+    ...panel,
+    items,
+    count: uniqueCount,
+    groups: SKILL_DOMAIN_ORDER.map((domain) => ({
+      domain,
+      domainLabel: getSkillDomainLabel(domain, lang),
+      items: items.filter((item) => item.domain === domain),
+    })).filter((group) => group.items.length > 0),
+    indexByName: new Map(rawItems.map((item, index) => [item.name, index + 1])),
+  };
+}
+
+const panels: InventoryPanel[] = [
+  buildPanel({
+    state: 'in-use',
+    code: c.codeInUse,
+    id: 'tools-in-use',
+    title: c.titleInUse,
+    lead: c.leadInUse,
+    variant: 'inuse',
+  }),
+  buildPanel({
+    state: 'project-experience',
+    code: c.codeProject,
+    id: 'tools-project',
+    title: c.titleProject,
+    lead: c.leadProject,
+    variant: 'project',
+  }),
+  buildPanel({
+    state: 'exploring',
+    code: c.codeExploring,
+    id: 'tools-exploring',
+    title: c.titleExploring,
+    lead: c.leadExploring,
+    variant: 'exploring',
+  }),
+];
+
+const resources = developmentResources.map((resource) => localizeResource(resource, lang));
 
 const iconPaths: Record<SkillDomain, string> = {
   'Systems & Infrastructure':
     'M4 5h16v5H4zM4 14h16v5H4zM7 7.5h.01M7 16.5h.01',
-  'Cybersecurity & Monitoring':
+  'Cybersecurity & Endpoint Management':
     'M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6zM9 12l2.2 2.2L15.5 10',
-  Networking:
+  'Networking & Network Engineering':
     'M12 4v5M5 20v-5h14v5M5 15v-3h14v3M12 9v3',
-  'Automation & Scripting':
-    'M5 7l5 5-5 5M12 17h7',
   'Virtualization & Containers':
     'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
-  'Operations & Workflow':
-    'M6 4h12v17l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6',
+  'Automation & Administration':
+    'M5 7l5 5-5 5M12 17h7',
+  'Monitoring & Observability':
+    'M4 19V5M4 19h16M7 15l3-4 3 3 4-6',
+  'Software Development':
+    'M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14',
+  'DevOps & Collaboration':
+    'M6 5v14M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 16a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 10c0 4 12 2 12 6',
 };
 ---
 
 <div class="inventory">
-  <section class="inv-panel inv-panel--inuse" aria-labelledby="tools-in-use">
-    <header class="inv-head">
-      <div>
-        <p class="mono inv-code">INV-01 — In use</p>
-        <h3 id="tools-in-use">Tools I work with</h3>
-      </div>
-      <p class="mono inv-count">13 technologies</p>
-    </header>
-    <p class="inv-lead">
-      Present in my studies, internship and labs. Grouped by technical area, not by level.
-    </p>
+  <p class="mono inv-summary">
+    <span>{c.summaryTitle}</span>
+    <span>
+      {plural(technologyTotal, c.technology)} · {plural(skillsInUse.length, c.entry)} {c.inUse} · {plural(skillsProjectExperience.length, c.entry)} {c.projectExperience} · {plural(skillsExploring.length, c.entry)} {c.exploring}
+    </span>
+  </p>
 
-    <div class="inv-grid">
-      {
-        inUseGroups.map((group) => (
-          <section class="inv-group">
-            <header class="inv-group-head">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={iconPaths[group.domain]} />
-              </svg>
-              <h4>{group.domain}</h4>
-            </header>
-            <ul class="inv-items">
-              {group.items.map((item) => (
-                <li>
-                  <span class="mono inv-item-index">{String(inUseIndex.get(item.name)).padStart(2, '0')}</span>
-                  <span class="inv-item-name">{item.name}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      }
-    </div>
-  </section>
+  {
+    panels.map((panel) => (
+      <section
+        class={`inv-panel inv-panel--${panel.variant}`}
+        aria-labelledby={panel.id}
+      >
+        <header class="inv-head">
+          <div>
+            <p class="mono inv-code">{panel.code}</p>
+            <h3 id={panel.id}>{panel.title}</h3>
+          </div>
+          <p class="mono inv-count">{plural(panel.count, c.technology)}</p>
+        </header>
+        <p class="inv-lead">{panel.lead}</p>
 
-  <section class="inv-panel inv-panel--exploring" aria-labelledby="tools-exploring">
-    <header class="inv-head">
-      <div>
-        <p class="mono inv-code">INV-02 — In exploration</p>
-        <h3 id="tools-exploring">Tools I am exploring</h3>
-      </div>
-      <p class="mono inv-count">7 technologies</p>
-    </header>
-    <p class="inv-lead">
-      Areas I am starting to learn. They are not presented as consolidated experience.
-    </p>
+        <div class="inv-grid">
+          {panel.groups.map((group) => (
+            <section class="inv-group">
+              <header class="inv-group-head">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={iconPaths[group.domain]} />
+                </svg>
+                <h4>{group.domainLabel}</h4>
+              </header>
+              <ul class="inv-items">
+                {group.items.map((item) => (
+                  <li>
+                    <span class="mono inv-item-index">
+                      {String(panel.indexByName.get(item.name) ?? '').padStart(2, '0')}
+                    </span>
+                    <span class="inv-item-body">
+                      <span class="inv-item-name">{item.name}</span>
+                      <span class="mono inv-item-context">{item.contextLabels.join(' · ')}</span>
+                      {item.localizedNote && <span class="inv-item-note">{item.localizedNote}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </section>
+    ))
+  }
 
-    <div class="inv-grid">
-      {
-        exploringGroups.map((group) => (
-          <section class="inv-group">
-            <header class="inv-group-head">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={iconPaths[group.domain]} />
-              </svg>
-              <h4>{group.domain}</h4>
-            </header>
-            <ul class="inv-items">
-              {group.items.map((item) => (
-                <li>
-                  <span class="mono inv-item-index">{String(exploringIndex.get(item.name)).padStart(2, '0')}</span>
-                  <span class="inv-item-name">{item.name}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      }
-    </div>
-  </section>
+  {
+    resources.length > 0 && (
+      <aside class="inv-resources" aria-labelledby="inv-resources-title">
+        <header class="inv-resources-head">
+          <p class="mono inv-code" id="inv-resources-title">
+            {c.resourcesTitle}
+          </p>
+          <p class="mono inv-count">{c.resourcesCount}</p>
+        </header>
+        <ul class="inv-resource-list">
+          {resources.map((resource) => (
+            <li>
+              <span class="inv-item-body">
+                <span class="inv-item-name">{resource.name}</span>
+                <span class="mono inv-item-context">
+                  {resource.localizedLabel} · {resource.contextLabels.join(' · ')}
+                </span>
+                <span class="inv-item-note">{resource.localizedNote}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    )
+  }
 </div>
 
 <style>
@@ -114,6 +194,20 @@ const iconPaths: Record<SkillDomain, string> = {
     display: flex;
     flex-direction: column;
     gap: clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  .inv-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--hairline-strong);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    line-height: 1.6;
+    text-transform: uppercase;
+    color: var(--fg-muted);
   }
 
   .inv-panel {
@@ -124,10 +218,10 @@ const iconPaths: Record<SkillDomain, string> = {
   .inv-panel--inuse {
     --fg: var(--paper);
     --fg-soft: #c6bcab;
-    --fg-muted: #9a9da4;
+    --fg-muted: #a3a6ad;
     --hairline: rgba(233, 224, 208, 0.16);
     --hairline-strong: rgba(233, 224, 208, 0.3);
-    --accent: var(--signal-red-bright);
+    --accent: var(--time-blue-soft);
     position: relative;
     overflow: hidden;
     border: 1px solid rgba(119, 149, 177, 0.28);
@@ -146,9 +240,17 @@ const iconPaths: Record<SkillDomain, string> = {
     box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.85);
   }
 
+  .inv-panel--project {
+    --accent: #35586f;
+    border: 1px solid var(--hairline-strong);
+    background: var(--paper-card);
+    color: var(--fg);
+  }
+
   .inv-panel--exploring {
+    --accent: var(--signal-red-ink);
     border: 1px dashed var(--hairline-strong);
-    background: rgba(255, 250, 240, 0.28);
+    background: var(--paper-soft);
     color: var(--fg);
   }
 
@@ -169,10 +271,6 @@ const iconPaths: Record<SkillDomain, string> = {
     color: var(--accent);
   }
 
-  .inv-panel--inuse .inv-code {
-    color: var(--time-blue-soft);
-  }
-
   .inv-head h3 {
     margin-top: var(--space-2);
     font-family: var(--font-display);
@@ -190,21 +288,26 @@ const iconPaths: Record<SkillDomain, string> = {
 
   .inv-lead {
     margin-top: var(--space-4);
-    max-width: 42rem;
+    max-width: 48rem;
     color: var(--fg-soft);
     font-size: var(--text-sm);
   }
 
   .inv-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1.25rem, 3vw, 2rem);
+    columns: 3;
+    column-gap: clamp(1.25rem, 3vw, 2rem);
     margin-top: var(--space-5);
   }
 
   .inv-group {
+    break-inside: avoid;
     padding-top: var(--space-3);
+    margin-bottom: clamp(1.25rem, 3vw, 2rem);
     border-top: 2px solid var(--time-blue);
+  }
+
+  .inv-group:last-child {
+    margin-bottom: 0;
   }
 
   .inv-panel--inuse .inv-group {
@@ -237,6 +340,10 @@ const iconPaths: Record<SkillDomain, string> = {
     stroke-linejoin: round;
   }
 
+  .inv-panel--project .inv-group-head svg {
+    stroke: var(--accent);
+  }
+
   .inv-panel--exploring .inv-group-head svg {
     stroke: var(--fg-muted);
   }
@@ -260,7 +367,7 @@ const iconPaths: Record<SkillDomain, string> = {
     display: grid;
     grid-template-columns: 1.9rem minmax(0, 1fr);
     gap: var(--space-2);
-    align-items: baseline;
+    align-items: start;
     padding-block: 0.5rem;
     border-bottom: 1px solid var(--hairline);
   }
@@ -270,17 +377,41 @@ const iconPaths: Record<SkillDomain, string> = {
   }
 
   .inv-item-index {
-    font-size: 0.6rem;
+    padding-top: 0.18rem;
+    font-size: 0.62rem;
     letter-spacing: 0.06em;
     color: var(--fg-muted);
+  }
+
+  .inv-item-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.14rem;
+    min-width: 0;
   }
 
   .inv-item-name {
     font-family: var(--font-sans);
     font-size: var(--text-sm);
     font-weight: 600;
+    line-height: 1.3;
     letter-spacing: 0.01em;
     color: var(--fg);
+  }
+
+  .inv-item-context {
+    font-size: 0.7rem;
+    line-height: 1.45;
+    letter-spacing: 0.025em;
+    color: var(--fg-muted);
+  }
+
+  .inv-item-note {
+    margin-top: 0.1rem;
+    font-size: 0.74rem;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--fg-soft);
   }
 
   .inv-panel--exploring .inv-item-name {
@@ -289,21 +420,75 @@ const iconPaths: Record<SkillDomain, string> = {
     color: var(--fg-soft);
   }
 
+  .inv-resources {
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px solid var(--hairline-strong);
+    border-bottom: 1px solid var(--hairline-strong);
+  }
+
+  .inv-resources-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  .inv-resources-head .inv-code {
+    color: #35586f;
+  }
+
+  .inv-resource-list {
+    list-style: none;
+    margin-top: var(--space-3);
+  }
+
+  .inv-resource-list li {
+    display: flex;
+    padding-block: 0.35rem;
+  }
+
+  .inv-resource-list .inv-item-note {
+    color: var(--fg-muted);
+  }
+
   @media (max-width: 960px) {
     .inv-grid {
+      display: grid;
+      gap: clamp(1.15rem, 2.6vw, 1.75rem);
+    }
+
+    .inv-group {
+      margin-bottom: 0;
+    }
+
+    .inv-items {
+      display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: clamp(1.25rem, 3vw, 2rem);
+    }
+
+    .inv-items li:last-child {
+      border-bottom: 1px solid var(--hairline);
     }
   }
 
   @media (max-width: 560px) {
-    .inv-grid {
+    .inv-items {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-5);
     }
 
     .inv-head {
       align-items: flex-start;
       flex-direction: column;
+    }
+
+    .inv-grid {
+      gap: var(--space-5);
+    }
+
+    .inv-resources {
+      padding-inline: 0;
     }
   }
 </style>

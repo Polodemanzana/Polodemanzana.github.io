@@ -45,17 +45,26 @@
   --midnight: #17191d;
   --midnight-deep: #0f1114;
   --midnight-soft: #1e2126;
+  /* Familia de superficies claras: papel fotográfico cálido y archivo. */
   --paper: #e9e0d0;
+  --paper-card: #f1e9dc;
   --paper-soft: #ded4c2;
   --paper-dim: #cbc1af;
+  --paper-glow: rgba(241, 233, 220, 0.55);
+  --paper-warm-wash: rgba(165, 138, 105, 0.17);
   --signal-red: #a8413a;
   --signal-red-bright: #d4635b;
+  --signal-red-ink: #9e3c36;
   --time-blue: #7795b1;
   --time-blue-soft: #a3bdd4;
   --warm-wood: #a58a69;
   --archive-grey: #777873;
+  --warm-ink: #735a40;
 
   /* Colores de texto y líneas según superficie */
+  --ink: #1d1d20;
+  --ink-soft: #45423d;
+  --ink-muted: #5e574e;
   --fg: var(--paper);
   --fg-soft: #c6bcab;
   --fg-muted: #8e8980;
@@ -115,9 +124,9 @@
 
 /* Superficie de papel: invierte los tokens de texto y línea. */
 .on-paper {
-  --fg: #1d1d20;
-  --fg-soft: #45423d;
-  --fg-muted: #645d54;
+  --fg: var(--ink);
+  --fg-soft: var(--ink-soft);
+  --fg-muted: var(--ink-muted);
   --hairline: rgba(29, 29, 32, 0.16);
   --hairline-strong: rgba(29, 29, 32, 0.34);
   --accent: #a3403a;

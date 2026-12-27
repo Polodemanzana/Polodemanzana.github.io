@@ -12,6 +12,10 @@ npm-debug.log*
 .freebuff/
 screenshots/
 
+# Original Obranta screenshot uploads (optimized copies live in public/img/projects/obranta/)
+incoming/
+Captura de pantalla *.png
+
 # Internal drafts/templates and local preview tooling (kept locally, not in the public repo)
 src/content/writeups/ejemplo-analisis-logs.md
 src/content/projects/ejemplo-active-directory.md

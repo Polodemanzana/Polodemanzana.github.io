@@ -1,0 +1,159 @@
+---
+import { localizePath, type Lang } from '../i18n/config';
+import { components } from '../i18n/components';
+
+interface Props {
+  current: 'sentinel' | 'nexus' | 'obranta';
+  lang?: Lang;
+}
+
+const { current, lang = 'en' } = Astro.props;
+const c = components[lang].projectNav;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+
+const projects = c.projects.map((project) => ({
+  ...project,
+  href: href(`/projects/${project.id}/`),
+  warm: project.id === 'obranta',
+}));
+
+const others = projects.filter((project) => project.id !== current);
+---
+
+<section class="project-crossnav" aria-labelledby="project-crossnav-title">
+  <div class="container">
+    <div class="crossnav-head mono">
+      <h2 id="project-crossnav-title" class="crossnav-heading">{c.heading}</h2>
+      <a href={href('/projects/')}>{c.archive} <span aria-hidden="true">→</span></a>
+    </div>
+    <nav class="crossnav-grid" aria-label={c.navAria}>
+      {
+        others.map((project) => (
+          <a
+            class:list={['crossnav-card', { 'crossnav-card--warm': project.warm }]}
+            href={project.href}
+          >
+            <span class="mono crossnav-code">{project.code}</span>
+            <span class="crossnav-title">{project.name}</span>
+            <span class="crossnav-note">{project.note}</span>
+            <span class="mono crossnav-arrow" aria-hidden="true">→</span>
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</section>
+
+<style>
+  .project-crossnav {
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid rgba(233, 224, 208, 0.14);
+    background-color: var(--midnight-deep);
+    color: var(--paper);
+  }
+
+  .crossnav-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.18);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--time-blue-soft);
+  }
+
+  .crossnav-heading {
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+  }
+
+  .crossnav-head a {
+    color: var(--paper-soft);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    text-decoration-color: var(--signal-red-bright);
+  }
+
+  .crossnav-head a:hover {
+    color: var(--signal-red-bright);
+  }
+
+  .crossnav-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+  }
+
+  .crossnav-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: var(--space-4) 3.25rem var(--space-4) var(--space-4);
+    border: 1px solid rgba(233, 224, 208, 0.16);
+    border-radius: var(--radius);
+    color: var(--paper);
+    text-decoration: none;
+    transition: border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease);
+  }
+
+  .crossnav-card:hover {
+    border-color: var(--signal-red-bright);
+    background: rgba(233, 224, 208, 0.04);
+  }
+
+  .crossnav-card--warm:hover {
+    border-color: var(--warm-wood);
+  }
+
+  .crossnav-code {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    color: var(--signal-red-bright);
+  }
+
+  .crossnav-card--warm .crossnav-code {
+    color: var(--warm-wood);
+  }
+
+  .crossnav-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .crossnav-note {
+    color: var(--paper-soft);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  .crossnav-arrow {
+    position: absolute;
+    right: var(--space-4);
+    bottom: var(--space-4);
+    color: var(--time-blue-soft);
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  .crossnav-card:hover .crossnav-arrow {
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 640px) {
+    .crossnav-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

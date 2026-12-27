@@ -2,9 +2,12 @@
 import type { GetStaticPaths } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { localizePath, type Lang } from '../../i18n/config';
+import { siteCopy } from '../../i18n/pages/site';
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const all = (await getCollection('labs'))
+    .filter((lab) => !lab.id.startsWith('es/'))
     .filter((lab) => !lab.data.draft)
     .sort((a, b) => a.data.order - b.data.order);
 
@@ -22,60 +25,53 @@ interface Props {
   lab: CollectionEntry<'labs'>;
   previous: CollectionEntry<'labs'> | null;
   next: CollectionEntry<'labs'> | null;
+  lang?: Lang;
 }
 
-const { lab, previous, next } = Astro.props;
+const { lab, previous, next, lang = 'en' } = Astro.props;
+const c = siteCopy[lang].homelabDetail;
 const d = lab.data;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-
-const toc = [
-  { id: 'overview', label: 'Overview', n: '01' },
-  { id: 'objective', label: 'Objective', n: '02' },
-  { id: 'environment', label: 'Environment', n: '03' },
-  { id: 'architecture', label: 'Architecture', n: '04' },
-  { id: 'configuration', label: 'Configuration', n: '05' },
-  { id: 'experiments', label: 'Experiments', n: '06' },
-  { id: 'findings', label: 'Findings', n: '07' },
-  { id: 'lessons', label: 'Lessons Learned', n: '08' },
-  { id: 'related', label: 'Related Field Notes', n: '09' },
-];
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+const slug = (id: string) => id.replace(/^es\//, '');
+const toc = c.toc;
 ---
 
-<Base title={`${d.code} — ${d.title}`} description={d.summary}>
+<Base title={`${d.code} — ${d.title}`} description={d.summary} lang={lang}>
   <article class="lab-file">
     <header class="lab-hero">
       <div class="lab-hero-grid" aria-hidden="true"></div>
       <div class="container lab-hero-inner">
-        <a class="back mono" href={`${base}/homelab/`}>
-          <span aria-hidden="true">←</span> Homelab archive
+        <a class="back mono" href={href('/homelab/')}>
+          <span aria-hidden="true">←</span> {c.back}
         </a>
         <div class="hero-meta mono">
-          <span>Homelab — Lab file</span>
-          <span>Series 01 · {d.category}</span>
+          <span>{c.heroMetaA}</span>
+          <span>{c.heroMetaB} · {d.category}</span>
         </div>
         <p class="lab-code mono">{d.code}</p>
         <h1>{d.title}</h1>
         <p class="lab-summary">{d.summary}</p>
-        <ul class="tag-list hero-tags" aria-label={`Technologies in ${d.title}`}>
+        <ul class="tag-list hero-tags" aria-label={c.techAria(d.title)}>
           {d.technologies.map((tech) => <li class="tag">{tech}</li>)}
         </ul>
         <dl class="lab-facts">
           <div>
-            <dt class="mono">Status</dt>
+            <dt class="mono">{c.status}</dt>
             <dd>{d.status}</dd>
           </div>
           <div>
-            <dt class="mono">Category</dt>
+            <dt class="mono">{c.category}</dt>
             <dd>{d.category}</dd>
           </div>
           <div>
-            <dt class="mono">Repository</dt>
+            <dt class="mono">{c.repository}</dt>
             <dd>
               {
                 d.repo ? (
                   <a href={d.repo} rel="noopener noreferrer" target="_blank">{d.repoLabel} ↗</a>
                 ) : (
-                  'Not public'
+                  c.notPublic
                 )
               }
             </dd>
@@ -88,7 +84,7 @@ const toc = [
       <div class="container lab-layout">
         <aside class="lab-aside">
           <nav class="lab-toc" aria-labelledby="lab-toc-title">
-            <p id="lab-toc-title" class="mono toc-title">Lab file — Contents</p>
+            <p id="lab-toc-title" class="mono toc-title">{c.tocTitle}</p>
             <ol>
               {
                 toc.map((item) => (
@@ -105,7 +101,7 @@ const toc = [
           {
             d.repo && (
               <div class="aside-repo">
-                <p class="mono toc-title">Public record</p>
+                <p class="mono toc-title">{c.publicRecord}</p>
                 <a class="link-arrow" href={d.repo} rel="noopener noreferrer" target="_blank">
                   {d.repoLabel} <span class="arrow" aria-hidden="true">↗</span>
                 </a>
@@ -116,20 +112,20 @@ const toc = [
 
         <div class="lab-content">
           <section id="overview" aria-labelledby="overview-h">
-            <p class="mono section-label">01 — Overview</p>
-            <h2 id="overview-h">What this lab is</h2>
+            <p class="mono section-label">{c.overview}</p>
+            <h2 id="overview-h">{c.overviewTitle}</h2>
             <p class="lead-paragraph">{d.overview}</p>
           </section>
 
           <section id="objective" aria-labelledby="objective-h">
-            <p class="mono section-label">02 — Objective</p>
-            <h2 id="objective-h">What it sets out to do</h2>
+            <p class="mono section-label">{c.objective}</p>
+            <h2 id="objective-h">{c.objectiveTitle}</h2>
             <p>{d.objective}</p>
           </section>
 
           <section id="environment" aria-labelledby="environment-h">
-            <p class="mono section-label">03 — Environment</p>
-            <h2 id="environment-h">Where it runs</h2>
+            <p class="mono section-label">{c.environment}</p>
+            <h2 id="environment-h">{c.environmentTitle}</h2>
             <dl class="env-table">
               {
                 d.environment.map((row) => (
@@ -143,15 +139,15 @@ const toc = [
           </section>
 
           <section id="architecture" aria-labelledby="architecture-h">
-            <p class="mono section-label">04 — Architecture</p>
-            <h2 id="architecture-h">How the pieces fit</h2>
+            <p class="mono section-label">{c.architecture}</p>
+            <h2 id="architecture-h">{c.architectureTitle}</h2>
             <p>{d.architecture}</p>
             {
               d.flow.length > 0 && (
                 <figure class="lab-flow" aria-labelledby="lab-flow-caption">
                   <figcaption id="lab-flow-caption" class="mono flow-cap">
-                    <span>Conceptual layout</span>
-                    <span>{d.code} · documented lab</span>
+                    <span>{c.conceptual}</span>
+                    <span>{d.code} · {c.documentedLab}</span>
                   </figcaption>
                   <ol class="flow-steps">
                     {d.flow.map((step, i) => (
@@ -170,44 +166,44 @@ const toc = [
           </section>
 
           <section id="configuration" aria-labelledby="configuration-h">
-            <p class="mono section-label">05 — Configuration</p>
-            <h2 id="configuration-h">What was configured</h2>
+            <p class="mono section-label">{c.configuration}</p>
+            <h2 id="configuration-h">{c.configurationTitle}</h2>
             <ul class="detail-list">
               {d.configuration.map((item) => <li>{item}</li>)}
             </ul>
           </section>
 
           <section id="experiments" aria-labelledby="experiments-h">
-            <p class="mono section-label">06 — Experiments</p>
-            <h2 id="experiments-h">What was tested</h2>
+            <p class="mono section-label">{c.experiments}</p>
+            <h2 id="experiments-h">{c.experimentsTitle}</h2>
             <ul class="detail-list">
               {d.experiments.map((item) => <li>{item}</li>)}
             </ul>
           </section>
 
           <section id="findings" aria-labelledby="findings-h">
-            <p class="mono section-label">07 — Findings</p>
-            <h2 id="findings-h">What the record shows</h2>
+            <p class="mono section-label">{c.findings}</p>
+            <h2 id="findings-h">{c.findingsTitle}</h2>
             <ul class="detail-list">
               {d.findings.map((item) => <li>{item}</li>)}
             </ul>
           </section>
 
           <section id="lessons" aria-labelledby="lessons-h">
-            <p class="mono section-label">08 — Lessons Learned</p>
-            <h2 id="lessons-h">What I take from it</h2>
+            <p class="mono section-label">{c.lessons}</p>
+            <h2 id="lessons-h">{c.lessonsTitle}</h2>
             <ul class="detail-list">
               {d.lessons.map((item) => <li>{item}</li>)}
             </ul>
           </section>
 
           <section id="related" aria-labelledby="related-h">
-            <p class="mono section-label">09 — Related Field Notes</p>
-            <h2 id="related-h">Notes and public record</h2>
+            <p class="mono section-label">{c.related}</p>
+            <h2 id="related-h">{c.relatedTitle}</h2>
             <p>{d.relatedFieldNotes}</p>
             <div class="related-actions">
-              <a class="link-arrow" href={`${base}/writeups/`}>
-                Open Field Notes archive <span class="arrow" aria-hidden="true">→</span>
+              <a class="link-arrow" href={href('/writeups/')}>
+                {c.openFieldNotes} <span class="arrow" aria-hidden="true">→</span>
               </a>
               {
                 d.repo && (
@@ -219,11 +215,11 @@ const toc = [
             </div>
           </section>
 
-          <nav class="lab-nav" aria-label="Lab files">
+          <nav class="lab-nav" aria-label={c.labNav}>
             {
               previous ? (
-                <a class="lab-nav-link" href={`${base}/homelab/${previous.id}/`}>
-                  <span class="mono nav-dir">← Previous lab</span>
+                <a class="lab-nav-link" href={href(`/homelab/${slug(previous.id)}/`)}>
+                  <span class="mono nav-dir">{c.previous}</span>
                   <span class="mono nav-code">{previous.data.code}</span>
                   <span class="nav-title">{previous.data.title}</span>
                 </a>
@@ -233,8 +229,8 @@ const toc = [
             }
             {
               next ? (
-                <a class="lab-nav-link lab-nav-link--next" href={`${base}/homelab/${next.id}/`}>
-                  <span class="mono nav-dir">Next lab →</span>
+                <a class="lab-nav-link lab-nav-link--next" href={href(`/homelab/${slug(next.id)}/`)}>
+                  <span class="mono nav-dir">{c.next}</span>
                   <span class="mono nav-code">{next.data.code}</span>
                   <span class="nav-title">{next.data.title}</span>
                 </a>
@@ -245,9 +241,9 @@ const toc = [
           </nav>
 
           <footer class="lab-foot">
-            <p class="mono">End of lab file — {d.code} · {d.status} · Time / Archive</p>
-            <a class="link-arrow" href={`${base}/homelab/`}>
-              Back to homelab archive <span class="arrow" aria-hidden="true">→</span>
+            <p class="mono">{c.end(d.code, d.status)}</p>
+            <a class="link-arrow" href={href('/homelab/')}>
+              {c.backArchive} <span class="arrow" aria-hidden="true">→</span>
             </a>
           </footer>
         </div>
@@ -663,7 +659,7 @@ const toc = [
     gap: 0.3rem;
     padding: var(--space-4);
     border: 1px solid var(--hairline);
-    background: rgba(255, 250, 240, 0.35);
+    background: var(--paper-card);
     color: var(--fg);
     text-decoration: none;
     transition: border-color var(--dur-fast) var(--ease);
@@ -733,7 +729,7 @@ const toc = [
       gap: var(--space-4);
       padding: var(--space-4);
       border: 1px solid var(--hairline);
-      background: rgba(255, 250, 240, 0.35);
+      background: var(--paper-card);
     }
 
     .lab-toc ol {

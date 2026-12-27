@@ -1,9 +1,11 @@
 import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
-import { getCategory } from '../data/fieldnotes';
+import type { Lang } from '../i18n/config';
+import { getLocalizedCategory } from '../i18n/data';
 
 export interface FieldNote {
   entry: CollectionEntry<'writeups'>;
+  entryId: string;
   slug: string;
   code: string;
   title: string;
@@ -24,11 +26,16 @@ function estimateReading(entry: CollectionEntry<'writeups'>): number {
   return Math.max(1, Math.round(words / 200));
 }
 
-function toFieldNote(entry: CollectionEntry<'writeups'>, code: string): FieldNote {
-  const category = getCategory(entry.data.category);
+function isLangEntry(id: string, lang: Lang): boolean {
+  return lang === 'es' ? id.startsWith('es/') : !id.startsWith('es/');
+}
+
+function toFieldNote(entry: CollectionEntry<'writeups'>, code: string, lang: Lang): FieldNote {
+  const category = getLocalizedCategory(entry.data.category, lang);
   return {
     entry,
-    slug: entry.id,
+    entryId: entry.id,
+    slug: lang === 'es' ? entry.id.replace(/^es\//, '') : entry.id,
     code,
     title: entry.data.title,
     summary: entry.data.summary,
@@ -44,8 +51,8 @@ function toFieldNote(entry: CollectionEntry<'writeups'>, code: string): FieldNot
   };
 }
 
-export function formatNoteDate(date: Date): string {
-  return new Intl.DateTimeFormat('en-US', {
+export function formatNoteDate(date: Date, lang: Lang = 'en'): string {
+  return new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -58,8 +65,11 @@ export function formatNoteDate(date: Date): string {
  * without `publicDraft` are never listed. Codes are assigned by publication order:
  * oldest note is FN-001. Use `noteId` in frontmatter to override the automatic code.
  */
-export async function getFieldNotes(): Promise<{ notes: FieldNote[]; newestFirst: FieldNote[] }> {
+export async function getFieldNotes(
+  lang: Lang = 'en',
+): Promise<{ notes: FieldNote[]; newestFirst: FieldNote[] }> {
   const published = (await getCollection('writeups'))
+    .filter((post) => isLangEntry(post.id, lang))
     .filter((post) => !post.data.demo && (!post.data.draft || post.data.publicDraft))
     .sort(
       (a, b) =>
@@ -68,7 +78,7 @@ export async function getFieldNotes(): Promise<{ notes: FieldNote[]; newestFirst
     );
 
   const notes: FieldNote[] = published.map((entry, index) =>
-    toFieldNote(entry, entry.data.noteId ?? `FN-${String(index + 1).padStart(3, '0')}`),
+    toFieldNote(entry, entry.data.noteId ?? `FN-${String(index + 1).padStart(3, '0')}`, lang),
   );
 
   return { notes, newestFirst: [...notes].reverse() };
@@ -78,8 +88,9 @@ export async function getFieldNotes(): Promise<{ notes: FieldNote[]; newestFirst
  * Internal drafts for local review only. Never use this helper in a public route.
  * Demo/template entries and intentional public drafts are excluded.
  */
-export async function getDraftNotes(): Promise<FieldNote[]> {
+export async function getDraftNotes(lang: Lang = 'en'): Promise<FieldNote[]> {
   const drafts = (await getCollection('writeups'))
+    .filter((post) => isLangEntry(post.id, lang))
     .filter((post) => post.data.draft && !post.data.demo && !post.data.publicDraft)
     .sort(
       (a, b) =>
@@ -88,6 +99,6 @@ export async function getDraftNotes(): Promise<FieldNote[]> {
     );
 
   return drafts.map((entry, index) =>
-    toFieldNote(entry, entry.data.noteId ?? `FN-D${String(index + 1).padStart(2, '0')}`),
+    toFieldNote(entry, entry.data.noteId ?? `FN-D${String(index + 1).padStart(2, '0')}`, lang),
   );
 }

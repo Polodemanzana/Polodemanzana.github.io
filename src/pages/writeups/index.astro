@@ -1,10 +1,20 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { FIELD_NOTE_CATEGORIES } from '../../data/fieldnotes';
 import { formatNoteDate, getFieldNotes } from '../../lib/writeups';
+import { getLocalizedCategories } from '../../i18n/data';
+import { localizePath, type Lang } from '../../i18n/config';
+import { siteCopy } from '../../i18n/pages/site';
 
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const c = siteCopy[lang].writeupsIndex;
+const categories = getLocalizedCategories(lang);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const { notes, newestFirst } = await getFieldNotes();
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+const { notes, newestFirst } = await getFieldNotes(lang);
 
 const categoryCounts = new Map<string, number>();
 for (const note of notes) {
@@ -12,23 +22,17 @@ for (const note of notes) {
 }
 ---
 
-<Base
-  title="Field Notes"
-  description="Field Notes: technical write-ups, lab experiments and documentation by Pol Gautier Alabarce."
->
+<Base title={c.seoTitle} description={c.seoDescription} lang={lang}>
   <header class="page-head">
     <div class="page-head-bg" aria-hidden="true">
       <img src={`${base}/img/desk.webp`} alt="" width="1392" height="752" />
     </div>
     <div class="page-head-shade" aria-hidden="true"></div>
     <div class="container page-head-inner">
-      <a class="back mono" href={`${base}/`}><span aria-hidden="true">←</span> Back to the studio</a>
-      <p class="kicker">Field Notes — Technical archive</p>
-      <h1>Field <em>notes.</em></h1>
-      <p class="page-lead">
-        Research notes, lab experiments and technical write-ups. Only real work is published,
-        without confidential data or credentials.
-      </p>
+      <a class="back mono" href={href('/')}><span aria-hidden="true">←</span> {c.back}</a>
+      <p class="kicker">{c.kicker}</p>
+      <h1>{c.title} <em>{c.titleEm}</em></h1>
+      <p class="page-lead">{c.lead}</p>
     </div>
   </header>
 
@@ -36,35 +40,30 @@ for (const note of notes) {
     <div class="container">
       <div class="notes-intro" data-reveal>
         <div>
-          <p class="kicker">The notebook</p>
-          <h2>A research notebook inside the studio.</h2>
+          <p class="kicker">{c.notebookKicker}</p>
+          <h2>{c.notebookTitle}</h2>
         </div>
         <div class="notes-lead-col">
-          <p class="notes-lead">
-            Field Notes is where I document investigations, experiments, labs and lessons learned.
-            Each entry is filed as a numbered record: category, date, tags and the evidence behind it.
-            Entries marked DRAFT are public works in progress, not completed or formally published research.
-          </p>
-          <a class="link-arrow notes-project-link" href={`${base}/projects/sentinel/`}>
-            Related project — PROJECT SENTINEL <span class="arrow" aria-hidden="true">→</span>
+          <p class="notes-lead">{c.notebookLead}</p>
+          <a class="link-arrow notes-project-link" href={href('/projects/sentinel/')}>
+            {c.relatedProject} <span class="arrow" aria-hidden="true">→</span>
           </a>
         </div>
       </div>
 
       <div class="cat-head mono" data-reveal>
-        <span>Index drawers — categories</span>
-        <span>{FIELD_NOTE_CATEGORIES.length} drawers</span>
+        <span>{c.drawers}</span>
+        <span>{c.drawersCount(categories.length)}</span>
       </div>
-      <ol class="category-grid" data-reveal aria-label="Field Notes categories">
+      <ol class="category-grid" data-reveal aria-label={c.categoriesAria}>
         {
-          FIELD_NOTE_CATEGORIES.map((category) => (
+          categories.map((category) => (
             <li class="category">
               <span class="mono cat-code">{category.code}</span>
               <h3>{category.label}</h3>
               <p>{category.description}</p>
               <span class="mono cat-count">
-                {categoryCounts.get(category.slug) ?? 0}
-                {(categoryCounts.get(category.slug) ?? 0) === 1 ? ' note' : ' notes'}
+                {c.noteCount(categoryCounts.get(category.slug) ?? 0)}
               </span>
             </li>
           ))
@@ -76,40 +75,36 @@ for (const note of notes) {
           <div class="empty-grid" data-reveal>
             <div class="empty-note on-paper">
               <header class="mono note-head">
-                <span>FIELD NOTE 000</span>
-                <span>Archive empty</span>
+                <span>{c.emptyCode}</span>
+                <span>{c.emptyArchive}</span>
               </header>
-              <p class="note-title">No field notes published yet.</p>
-              <p class="note-text">
-                Technical notes will be added progressively as experiments and labs are documented.
-                Each note will be a real write-up with its environment, procedure, evidence and
-                lessons learned.
-              </p>
-              <a class="link-arrow" href={`${base}/#archive`}>
-                Back to the archive <span class="arrow" aria-hidden="true">→</span>
+              <p class="note-title">{c.emptyTitle}</p>
+              <p class="note-text">{c.emptyText}</p>
+              <a class="link-arrow" href={href('/#archive')}>
+                {c.backArchive} <span class="arrow" aria-hidden="true">→</span>
               </a>
             </div>
-            <aside class="empty-aside" aria-label="Field Notes index status">
-              <p class="mono empty-aside-label">Field Notes — Index</p>
+            <aside class="empty-aside" aria-label={c.emptyAsideLabel}>
+              <p class="mono empty-aside-label">{c.emptyAsideLabel}</p>
               <p class="empty-aside-num" aria-hidden="true">000</p>
-              <p class="mono empty-aside-foot">0 notes published · Drawer in preparation</p>
+              <p class="mono empty-aside-foot">{c.emptyAsideFoot}</p>
             </aside>
           </div>
         ) : (
           <ul class="posts" data-reveal>
             {newestFirst.map((note) => (
               <li>
-                <a href={`${base}/writeups/${note.slug}/`}>
+                <a href={href(`/writeups/${note.slug}/`)}>
                   <span class="mono post-index">{note.code}</span>
                   <div>
                     <span class="mono meta">
-                      {note.draft && <span class="draft-badge">DRAFT</span>}
-                      {formatNoteDate(note.date)} · {note.categoryLabel} · {note.readingMinutes} min read
+                      {note.draft && <span class="draft-badge">{c.draftBadge}</span>}
+                      {formatNoteDate(note.date, lang)} · {note.categoryLabel} · {c.metaRead(note.readingMinutes)}
                     </span>
                     <h2>{note.title}</h2>
                     <p class="muted post-summary">{note.summary}</p>
                     {note.tags.length > 0 && (
-                      <ul class="tag-list post-tags" aria-label={`Tags for ${note.title}`}>
+                      <ul class="tag-list post-tags" aria-label={c.tagsAria(note.title)}>
                         {note.tags.map((tag) => <li class="tag">{tag}</li>)}
                       </ul>
                     )}
@@ -308,6 +303,7 @@ for (const note of notes) {
   }
 
   .empty-note {
+    background-color: var(--paper-card);
     display: flex;
     flex-direction: column;
     align-items: flex-start;

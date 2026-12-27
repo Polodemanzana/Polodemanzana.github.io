@@ -1,54 +1,32 @@
 ---
+import { localizePath, type Lang } from '../i18n/config';
+import { components } from '../i18n/components';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const c = components[lang].studioStrip;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
 
 const rooms = [
-  {
-    num: '01',
-    name: 'The portrait',
-    meta: 'About',
-    href: `${base}/#about`,
-    img: `${base}/img/camera.webp`,
-    alt: 'Analog camera next to film rolls and printed copies on dark wood',
-    caption: 'The person behind the lens',
-  },
-  {
-    num: '02',
-    name: 'The record',
-    meta: 'Experience & Education',
-    href: `${base}/#experience`,
-    img: `${base}/img/night.webp`,
-    alt: 'Rainy night street with a warmly lit photographic studio window',
-    caption: 'Professional & academic record',
-  },
-  {
-    num: '03',
-    name: 'The archive',
-    meta: 'Projects',
-    href: `${base}/#archive`,
-    img: `${base}/img/archive.webp`,
-    alt: 'Shelves and desk of a photographic archive with boxes, albums and printed photographs',
-    caption: 'Projects & Homelab',
-  },
-  {
-    num: '00',
-    name: 'Sentinel',
-    meta: 'Special collection',
-    href: `${base}/#sentinel`,
-    img: `${base}/img/sentinel.webp`,
-    alt: 'Data centre corridor with blue lights and a red glow at the far end',
-    caption: 'Special Collection',
-  },
+  { ...c.rooms[0], href: href('/#about'), img: `${base}/img/camera.webp` },
+  { ...c.rooms[1], href: href('/#experience'), img: `${base}/img/night.webp` },
+  { ...c.rooms[2], href: href('/#archive'), img: `${base}/img/archive.webp` },
+  { ...c.rooms[3], href: href('/#sentinel'), img: `${base}/img/sentinel.webp` },
 ];
 ---
 
-<section class="strip" aria-labelledby="strip-title">
+<section class="strip section--diag section--diag--reverse section--diag--deep" aria-labelledby="strip-title">
   <div class="container">
     <div class="strip-head" data-reveal>
       <div>
-        <p class="kicker">Walk through the studio</p>
-        <h2 id="strip-title">Four rooms, four stories.</h2>
+        <p class="kicker">{c.kicker}</p>
+        <h2 id="strip-title">{c.title}</h2>
       </div>
-      <p class="mono strip-hint">Select a photograph ↓</p>
+      <p class="mono strip-hint">{c.hint}</p>
     </div>
 
     <div class="strip-grid">
@@ -214,6 +192,13 @@ const rooms = [
     .room-caption {
       font-size: 0.58rem;
       letter-spacing: 0.08em;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .room-print figcaption span {
+      white-space: normal;
+      overflow-wrap: break-word;
     }
   }
 </style>

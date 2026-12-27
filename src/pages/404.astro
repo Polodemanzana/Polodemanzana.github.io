@@ -1,28 +1,49 @@
 ---
 import Base from '../layouts/Base.astro';
+import { localizePath, type Lang } from '../i18n/config';
+import { siteCopy } from '../i18n/pages/site';
 
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const c = siteCopy[lang].notFound;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const home = localizePath(lang, '/');
 ---
 
-<Base title="Page not found" description="The requested page does not exist." noindex>
+<Base title={c.title} description={c.description} noindex lang={lang}>
+  {
+    lang === 'en' && (
+      <script is:inline>
+        (function () {
+          var path = window.location.pathname;
+          if (path === '/es' || path.indexOf('/es/') === 0) {
+            if (path !== '/es/404/') {
+              window.location.replace('/es/404/');
+            }
+          }
+        })();
+      </script>
+    )
+  }
   <section class="not-found">
     <div class="nf-bg" aria-hidden="true">
       <img src={`${base}/img/night.webp`} alt="" width="1392" height="752" />
     </div>
     <div class="nf-shade" aria-hidden="true"></div>
     <div class="container nf-inner">
-      <p class="kicker mono">Frame 404 — No results in the archive</p>
-      <h1>This scene is not in the <em>archive.</em></h1>
+      <p class="kicker mono">{c.kicker}</p>
+      <h1>{c.titleStart}<em>{c.titleEm}</em></h1>
       <div class="nf-row">
-        <p class="nf-text">
-          The path does not exist or has changed. Return to the studio to keep exploring the rooms.
-        </p>
+        <p class="nf-text">{c.text}</p>
         <div class="actions">
-          <a class="btn btn--primary" href={`${base}/`}>Back to the studio</a>
-          <a class="link-arrow" href={`${base}/#contact`}>Contact <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn--primary" href={home}>{c.back}</a>
+          <a class="link-arrow" href={`${home}#contact`}>{c.contact} <span class="arrow" aria-hidden="true">→</span></a>
         </div>
       </div>
-      <p class="mono nf-code" aria-hidden="true">404 / ROLL 00 / FRAME NOT FOUND</p>
+      <p class="mono nf-code" aria-hidden="true">{c.code}</p>
     </div>
   </section>
 </Base>

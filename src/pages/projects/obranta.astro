@@ -1,0 +1,1033 @@
+---
+import { getEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import ProjectNav from '../../components/ProjectNav.astro';
+import { localizePath, type Lang } from '../../i18n/config';
+import { siteCopy } from '../../i18n/pages/site';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const c = siteCopy[lang].obranta;
+const entry = await getEntry('projects', lang === 'es' ? 'es/obranta' : 'obranta');
+if (!entry) {
+  throw new Error('Obranta project entry not found.');
+}
+
+const p = entry.data;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+
+function parseItems(items: string[]) {
+  return items.map((item, index) => {
+    const [label, ...rest] = item.split(':');
+    const detail = rest.join(':').trim();
+    return {
+      num: String(index + 1).padStart(2, '0'),
+      title: label.trim(),
+      text: detail ? detail.charAt(0).toUpperCase() + detail.slice(1) : '',
+    };
+  });
+}
+
+const features = parseItems(p.highlights);
+const architecture = parseItems(p.architecture);
+const decisions = parseItems(p.decisions);
+
+const featureScreens: Record<string, string[]> = {
+  '01': ['UI-02', 'UI-03'],
+  '02': ['UI-04'],
+  '03': ['UI-05'],
+  '09': ['UI-06'],
+};
+
+const featureShotLinks = (num: string) =>
+  (featureScreens[num] ?? []).flatMap((code) => {
+    const shot = p.screenshots.find((item) => item.code === code);
+    return shot ? [shot] : [];
+  });
+
+const captureCount = p.screenshots.length + (p.image ? 1 : 0);
+---
+
+<Base title={lang === 'es' ? `${p.name} — Proyecto` : p.name} description={p.description} lang={lang}>
+  <header class="project-hero obranta-hero">
+    <div class="project-hero-shade" aria-hidden="true"></div>
+    <div class="project-hero-grid" aria-hidden="true"></div>
+
+    <div class="container obranta-hero-inner">
+      <a class="back mono" href={href('/projects/')}>
+        <span aria-hidden="true">←</span> {c.back}
+      </a>
+      <div class="hero-meta mono">
+        <span>{p.code} — {p.category}</span>
+        <span>{c.privateFile}</span>
+      </div>
+
+      <div class="hero-layout">
+        <div class="hero-copy">
+          <div class="hero-title-row">
+            <h1>{p.name}</h1>
+            <p class="hero-role">
+              <span class="status">{p.status}</span>
+              <span class="mono">{p.category}</span>
+            </p>
+          </div>
+          <p class="tagline">{p.description}</p>
+          <div class="actions hero-actions">
+            <a class="btn btn--primary" href="#overview-title">
+              {c.readOverview} <span aria-hidden="true">↓</span>
+            </a>
+            <a class="link-arrow" href="#gallery-title">
+              {c.gallery} <span class="arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+
+        {
+          p.image && (
+            <figure class="print obranta-hero-print">
+              <div
+                class="screen-scroll"
+                tabindex="0"
+                role="region"
+                aria-label={c.screenAria}
+              >
+                <img
+                  src={`${base}${p.image}`}
+                  alt={p.imageAlt}
+                  width={p.imageWidth}
+                  height={p.imageHeight}
+                  fetchpriority="high"
+                  decoding="async"
+                />
+              </div>
+              <figcaption>
+                <span class="screen-label">{c.screenLabel}</span>
+                <span class="screen-caption">{c.screenCaption}</span>
+                <a
+                  class="screen-full"
+                  href={`${base}${p.image}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={c.fullDashboardAria}
+                >
+                  {c.fullSize} <span aria-hidden="true">↗</span>
+                </a>
+              </figcaption>
+              <p class="mono screen-hint">{c.swipeHint}</p>
+            </figure>
+          )
+        }
+      </div>
+    </div>
+  </header>
+
+  <!-- 01 · OVERVIEW -->
+  <section class="section on-paper obranta-paper section--diag section--diag--reverse section--diag--deep" aria-labelledby="overview-title">
+    <div class="container">
+      <SectionHeading
+        index="01"
+        label={c.overviewLabel}
+        title={c.overviewTitle}
+        titleItalic={c.overviewTitleEm}
+        id="overview-title"
+      />
+      <div class="overview-grid" data-reveal>
+        <div class="overview-copy">
+          {
+            p.overview.map((paragraph, i) => (
+              <p class={i === 0 ? 'overview-lead' : undefined}>{paragraph}</p>
+            ))
+          }
+          {p.contribution && <p class="contribution mono">{p.contribution}</p>}
+        </div>
+        <aside class="overview-facts" aria-label={c.factsAria}>
+          <div>
+            <p class="mono fact-label">{c.file}</p>
+            <p>{p.code} · {p.category}</p>
+          </div>
+          <div>
+            <p class="mono fact-label">{c.status}</p>
+            <p>{p.status}</p>
+          </div>
+          <div>
+            <p class="mono fact-label">{c.repository}</p>
+            <p>{c.privateRepo}</p>
+          </div>
+          <div>
+            <p class="mono fact-label">{c.development}</p>
+            <p>{c.independent}</p>
+          </div>
+          <div>
+            <p class="mono fact-label">{c.screenshots}</p>
+            <p>{c.capturesValue(String(captureCount).padStart(2, '0'))}</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · INTERFACE GALLERY -->
+  <section class="section obranta-dark gallery-section" aria-labelledby="gallery-title">
+    <div class="container">
+      <SectionHeading
+        index="02"
+        label={c.galleryLabel}
+        title={c.galleryTitle}
+        titleItalic={c.galleryTitleEm}
+        id="gallery-title"
+        subtitle={c.gallerySubtitle}
+      />
+      <p class="mono screen-hint gallery-hint">{c.galleryHint}</p>
+
+      <div class="gallery-grid">
+        {
+          p.screenshots.map((shot, index) => (
+            <figure
+              class="print obranta-screen-print"
+              id={`screen-${shot.code.toLowerCase()}`}
+              data-reveal
+              style={`--reveal-delay:${(index % 2) * 90}ms`}
+            >
+              <div
+                class="screen-scroll"
+                tabindex="0"
+                role="region"
+                aria-label={c.shotAria(shot.module)}
+              >
+                <img
+                  src={`${base}${shot.src}`}
+                  alt={shot.alt}
+                  width={p.imageWidth}
+                  height={p.imageHeight}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption>
+                <span class="screen-label">{shot.code} — {shot.module}</span>
+                <span class="screen-caption">{shot.caption}</span>
+                <a
+                  class="screen-full"
+                  href={`${base}${shot.src}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={c.fullShotAria(shot.module)}
+                >
+                  {c.fullSize} <span aria-hidden="true">↗</span>
+                </a>
+              </figcaption>
+            </figure>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · CAPABILITIES -->
+  <section class="section on-paper parts-section obranta-paper" aria-labelledby="parts-title">
+    <div class="container">
+      <SectionHeading
+        index="03"
+        label={c.capabilitiesLabel}
+        title={c.capabilitiesTitle}
+        titleItalic={c.capabilitiesTitleEm}
+        id="parts-title"
+        subtitle={c.capabilitiesSubtitle}
+      />
+      <ol class="parts-grid" data-reveal>
+        {
+          features.map((item) => {
+            const shots = featureShotLinks(item.num);
+            return (
+              <li class="part">
+                <span class="mono part-num">{item.num}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  {item.text && <p>{item.text}</p>}
+                  {shots.length > 0 && (
+                    <p class="mono part-shots">
+                      <span class="part-shots-label">{c.inGallery}</span>
+                      {shots.map((shot, index) => (
+                        <span>
+                          {index > 0 && ' · '}
+                          <a href={`#screen-${shot.code.toLowerCase()}`}>{shot.module}</a>
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })
+        }
+      </ol>
+      <div class="stack-grid" data-reveal>
+        <ul class="tag-list" aria-label={c.techAria(p.name)}>
+          {p.tech.map((tech) => <li class="tag">{tech}</li>)}
+        </ul>
+        <p class="stack-note">{c.stackNote}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · ARCHITECTURE -->
+  <section class="section obranta-dark architecture-section" aria-labelledby="architecture-title">
+    <div class="container">
+      <SectionHeading
+        index="04"
+        label={c.architectureLabel}
+        title={c.architectureTitle}
+        titleItalic={c.architectureTitleEm}
+        id="architecture-title"
+        subtitle={c.architectureSubtitle}
+      />
+      <ol class="arch-grid" data-reveal>
+        {
+          architecture.map((item) => (
+            <li class="arch-card">
+              <span class="mono arch-num">{item.num}</span>
+              <div>
+                <h3>{item.title}</h3>
+                {item.text && <p>{item.text}</p>}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- 05 · ENGINEERING DECISIONS -->
+  <section class="section on-paper decisions-section obranta-paper" aria-labelledby="decisions-title">
+    <div class="container">
+      <SectionHeading
+        index="05"
+        label={c.decisionsLabel}
+        title={c.decisionsTitle}
+        titleItalic={c.decisionsTitleEm}
+        id="decisions-title"
+        subtitle={c.decisionsSubtitle}
+      />
+      <ol class="parts-grid decisions-grid" data-reveal>
+        {
+          decisions.map((item) => (
+            <li class="part">
+              <span class="mono part-num">{item.num}</span>
+              <div>
+                <h3>{item.title}</h3>
+                {item.text && <p>{item.text}</p>}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- 06 · PROJECT STATUS -->
+  <section class="section obranta-dark status-section" aria-labelledby="status-title">
+    <div class="container">
+      <SectionHeading
+        index="06"
+        label={c.statusLabel}
+        title={c.statusTitle}
+        titleItalic={c.statusTitleEm}
+        id="status-title"
+        subtitle={c.statusSubtitle}
+      />
+      <div class="status-grid" data-reveal>
+        <div class="status-copy">
+          <p class="mono plate-kicker">{c.presentationNote}</p>
+          <h3>{c.presentationTitle}</h3>
+          <p>{c.presentationP1}</p>
+          <p>{c.presentationP2}</p>
+          <a class="link-arrow" href={href('/projects/')}>
+            {c.projectArchive} <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <aside class="status-card" aria-label={c.statusCardAria}>
+          <p class="mono status-card-label">{c.projectRecord}</p>
+          <dl>
+            <div>
+              <dt class="mono">{c.file}</dt>
+              <dd>{p.code} · {p.category}</dd>
+            </div>
+            <div>
+              <dt class="mono">{c.status}</dt>
+              <dd>{p.status}</dd>
+            </div>
+            <div>
+              <dt class="mono">{c.repository}</dt>
+              <dd>{c.repositoryValue}</dd>
+            </div>
+            <div>
+              <dt class="mono">{c.screenshots}</dt>
+              <dd>{c.capturesValue(String(captureCount).padStart(2, '0'))}</dd>
+            </div>
+          </dl>
+          <p class="mono status-card-note">{c.statusCardNote}</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <ProjectNav current="obranta" lang={lang} />
+</Base>
+
+<style>
+  .project-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--midnight-deep);
+    color: var(--paper);
+  }
+
+  .obranta-hero {
+    background-color: var(--midnight-deep);
+    background-image: radial-gradient(
+        ellipse 52% 65% at 88% 34%,
+        rgba(165, 138, 105, 0.2),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 48% 55% at 4% 96%,
+        rgba(119, 149, 177, 0.08),
+        transparent 70%
+      );
+  }
+
+  .project-hero-shade {
+    display: none;
+  }
+
+  .project-hero-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.3;
+    background-image: linear-gradient(
+        90deg,
+        transparent calc(100% - 1px),
+        rgba(165, 138, 105, 0.18) calc(100% - 1px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(100% - 1px),
+        rgba(165, 138, 105, 0.18) calc(100% - 1px)
+      );
+    background-size: 96px 96px, 96px 96px;
+    mask-image: linear-gradient(90deg, transparent, #000 45%, #000);
+    pointer-events: none;
+  }
+
+  .obranta-hero-inner {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(3rem, 6vw, 5rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--warm-wood);
+  }
+
+  .hero-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-block: 1px solid rgba(233, 224, 208, 0.24);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--warm-wood);
+  }
+
+  .hero-meta span:last-child {
+    color: var(--paper-soft);
+  }
+
+  .hero-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(2rem, 4.5vw, 4rem);
+    align-items: center;
+    margin-top: clamp(2rem, 4vw, 3rem);
+  }
+
+  .hero-copy {
+    min-width: 0;
+  }
+
+  .hero-title-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(3.4rem, 8vw, 6.8rem);
+    font-weight: 500;
+    line-height: 0.86;
+    letter-spacing: -0.015em;
+  }
+
+  .hero-role {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+  }
+
+  .obranta-hero .status::before {
+    background: var(--warm-wood);
+  }
+
+  .tagline {
+    margin-top: var(--space-5);
+    max-width: 40rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+    line-height: 1.28;
+    color: var(--paper-soft);
+  }
+
+  .hero-actions {
+    margin-top: var(--space-6);
+  }
+
+  .obranta-paper {
+    --accent: var(--warm-ink);
+    background-color: var(--paper);
+  }
+
+  .obranta-dark {
+    --accent: var(--warm-wood);
+    background-color: var(--midnight-deep);
+    background-image: radial-gradient(
+        ellipse 55% 55% at 90% 8%,
+        rgba(165, 138, 105, 0.16),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 45% 45% at 5% 95%,
+        rgba(119, 149, 177, 0.08),
+        transparent 70%
+      );
+    color: var(--paper);
+  }
+
+  .obranta-dark :global(.sec-head h2) {
+    color: var(--paper);
+  }
+
+  .obranta-dark :global(.sec-subtitle) {
+    color: var(--paper-soft);
+  }
+
+  .obranta-dark :global(.sec-head h2 em) {
+    color: var(--warm-wood);
+  }
+
+  .obranta-paper :global(.sec-head h2 em) {
+    color: var(--accent);
+  }
+
+  /* Screenshot plates */
+  .obranta-hero-print {
+    margin: 0;
+    padding: 0.55rem 0.55rem 0.65rem;
+    border-top: 2px solid var(--warm-wood);
+    transform: rotate(0.7deg);
+    box-shadow: 0 34px 70px -30px rgba(0, 0, 0, 0.95);
+  }
+
+  .screen-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    border-radius: 1px;
+    background: #0b0e12;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--warm-wood) rgba(233, 224, 208, 0.12);
+  }
+
+  .screen-scroll::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .screen-scroll::-webkit-scrollbar-track {
+    background: rgba(233, 224, 208, 0.1);
+  }
+
+  .screen-scroll::-webkit-scrollbar-thumb {
+    background: var(--warm-wood);
+    border-radius: 999px;
+  }
+
+  .screen-scroll img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 1px;
+  }
+
+  .obranta-hero-print figcaption,
+  .obranta-screen-print figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 0.35rem 0.9rem;
+    line-height: 1.5;
+  }
+
+  .screen-label {
+    color: #2a2a2c;
+    white-space: nowrap;
+  }
+
+  .screen-caption {
+    flex: 1 1 18rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    letter-spacing: 0.01em;
+    text-transform: none;
+    color: #4b463f;
+    line-height: 1.55;
+  }
+
+  .screen-full {
+    display: inline-block;
+    padding-block: 0.35rem;
+    color: #2a2a2c;
+    text-decoration-color: var(--warm-ink);
+    text-underline-offset: 0.22em;
+    white-space: nowrap;
+    transition: color var(--dur-fast) var(--ease);
+  }
+
+  .screen-full:hover {
+    color: var(--warm-ink);
+  }
+
+  .screen-hint {
+    display: none;
+    margin: 0.4rem 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #5f5950;
+  }
+
+  .gallery-section .screen-hint {
+    margin: 0 0 var(--space-4);
+    color: var(--paper-soft);
+  }
+
+  /* Overview */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: start;
+  }
+
+  .overview-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    color: var(--fg-soft);
+    font-size: var(--text-md);
+  }
+
+  .overview-lead {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+    line-height: 1.16;
+    color: var(--fg);
+  }
+
+  .contribution {
+    margin-top: var(--space-2);
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--warm-wood);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .overview-facts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border: 1px solid var(--hairline);
+    border-top: 2px solid var(--warm-wood);
+    background: var(--paper-card);
+  }
+
+  .overview-facts > div {
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .overview-facts > div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .fact-label {
+    margin-bottom: 0.3rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .overview-facts p:not(.fact-label) {
+    color: var(--fg);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  /* Gallery */
+  .gallery-grid {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 4.5vw, 3.5rem);
+  }
+
+  .obranta-screen-print {
+    padding: clamp(0.55rem, 1.1vw, 0.8rem);
+    border-top: 2px solid var(--warm-wood);
+    box-shadow: 0 38px 80px -36px rgba(0, 0, 0, 0.95);
+    scroll-margin-top: calc(var(--header-height) + 1.5rem);
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  .obranta-screen-print:nth-child(odd) {
+    transform: rotate(-0.55deg);
+  }
+
+  .obranta-screen-print:nth-child(even) {
+    transform: rotate(0.45deg);
+  }
+
+  .obranta-screen-print:hover {
+    transform: rotate(0deg) translateY(-3px);
+  }
+
+  .obranta-screen-print figcaption {
+    padding-top: 0.7rem;
+  }
+
+  /* Capabilities */
+  .parts-section,
+  .decisions-section {
+    padding-top: 0;
+  }
+
+  .decisions-section {
+    border-top: 0;
+  }
+
+  .parts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(2rem, 4vw, 3.5rem);
+    list-style: none;
+    border-top: 1px solid rgba(115, 90, 64, 0.55);
+  }
+
+  .part {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .part-num {
+    padding-top: 0.25rem;
+    font-size: var(--text-2xs);
+    color: var(--accent);
+  }
+
+  .part h3 {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .part p {
+    margin-top: 0.25rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+  }
+
+  .part-shots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.5rem;
+    margin-top: var(--space-2) !important;
+    font-size: var(--text-2xs) !important;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .part-shots-label {
+    color: var(--fg-muted);
+  }
+
+  .part-shots a {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+    padding-block: 0.15rem;
+  }
+
+  .part-shots a:hover {
+    color: var(--fg);
+  }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+    margin-top: var(--space-5);
+    padding-block: var(--space-5);
+    border-block: 1px solid var(--hairline);
+  }
+
+  .stack-note {
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+    line-height: 1.7;
+  }
+
+  /* Architecture */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(2rem, 4vw, 3.5rem);
+    list-style: none;
+    border-top: 1px solid rgba(165, 138, 105, 0.5);
+  }
+
+  .arch-card {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.16);
+  }
+
+  .arch-num {
+    padding-top: 0.25rem;
+    font-size: var(--text-2xs);
+    color: var(--warm-wood);
+  }
+
+  .arch-card h3 {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--paper);
+  }
+
+  .arch-card p {
+    margin-top: 0.3rem;
+    color: var(--paper-soft);
+    font-size: var(--text-sm);
+    line-height: 1.7;
+  }
+
+  /* Status */
+  .status-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .status-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .plate-kicker {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--warm-wood);
+  }
+
+  .status-copy h3 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 3.6vw, 2.8rem);
+    font-weight: 500;
+    line-height: 1;
+    color: var(--paper);
+  }
+
+  .status-copy p {
+    color: var(--paper-soft);
+    font-size: var(--text-sm);
+    line-height: 1.75;
+  }
+
+  .status-copy .link-arrow {
+    color: var(--paper);
+  }
+
+  .status-copy .link-arrow:hover {
+    color: var(--warm-wood);
+    border-color: var(--warm-wood);
+  }
+
+  .status-card {
+    padding: clamp(1.4rem, 3vw, 2.2rem);
+    border: 1px solid rgba(165, 138, 105, 0.42);
+    border-top: 2px solid var(--warm-wood);
+    background: rgba(233, 224, 208, 0.05);
+  }
+
+  .status-card-label {
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid rgba(233, 224, 208, 0.16);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--warm-wood);
+  }
+
+  .status-card dl {
+    display: flex;
+    flex-direction: column;
+    margin: var(--space-4) 0 0;
+  }
+
+  .status-card dl > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-top: 1px solid rgba(233, 224, 208, 0.12);
+  }
+
+  .status-card dl > div:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .status-card dt {
+    padding-top: 0.2rem;
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--paper-soft);
+  }
+
+  .status-card dd {
+    margin: 0;
+    color: var(--paper);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .status-card-note {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid rgba(233, 224, 208, 0.16);
+    font-size: var(--text-2xs);
+    line-height: 1.65;
+    letter-spacing: 0.06em;
+    color: var(--paper-soft);
+  }
+
+  @media (max-width: 1100px) {
+    .screen-hint {
+      display: block;
+    }
+
+    .screen-scroll img {
+      width: 1180px;
+      max-width: none;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    .hero-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .obranta-hero-print {
+      max-width: 46rem;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .overview-grid,
+    .stack-grid,
+    .status-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .parts-grid,
+    .arch-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .obranta-hero-print {
+      max-width: 42rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .hero-meta span:last-child {
+      display: none;
+    }
+
+    .obranta-hero-print,
+    .obranta-screen-print:nth-child(odd),
+    .obranta-screen-print:nth-child(even) {
+      transform: none;
+    }
+
+    .status-card dl > div {
+      grid-template-columns: 5.5rem minmax(0, 1fr);
+    }
+  }
+</style>

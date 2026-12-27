@@ -10,7 +10,7 @@ Designed as a lightweight static website, with no backend, analytics, or externa
 
 - TIME / ARCHIVE visual identity: a cinematic photo studio and archive, with custom CSS and self-hosted fonts
 - About, experience, academic record and technical inventory
-- Project archive: PROJECT SENTINEL featured dossier, documented project files and a separate homelab lab series
+- Project archive: PROJECT SENTINEL featured dossier, documented project files including Obranta and NEXUS, and a separate homelab lab series
 - Field Notes: numbered technical write-ups with categories, metadata, article template, contents and article navigation
 - Customizable content through Markdown and TypeScript
 - Automated deployment workflow for GitHub Pages
@@ -28,7 +28,7 @@ Designed as a lightweight static website, with no backend, analytics, or externa
 
 ### Prerequisites
 
-- Node.js 20 (recommended)
+- Node.js 24 (recommended)
 - npm
 
 ### Installation
@@ -72,10 +72,10 @@ src/
 ├── components/           Header, Footer, Seo, Hero, SentinelCollection, SentinelFlow, SentinelMap, ContactLinks...
 ├── content/
 │   ├── labs/             homelab lab files (HL-01 ...)
-│   ├── projects/         documented project files (NEXUS ...)
+│   ├── projects/         documented project files (Obranta, NEXUS)
 │   ├── sentinel/         PROJECT SENTINEL record
 │   └── writeups/         Field Notes Markdown files
-├── data/                 skills, experience, education, archive and Field Notes categories
+├── data/                 skills, experience, education, credentials, archive and Field Notes categories
 ├── layouts/              Base.astro
 ├── lib/                  writeups.ts helpers (codes, dates, reading time)
 ├── pages/                index, projects, homelab, writeups, 404
@@ -102,6 +102,7 @@ Most of the portfolio content can be edited without changing the site's core com
 | Skills and technologies | `src/data/skills.ts` |
 | Experience | `src/data/experience.ts` |
 | Education | `src/data/education.ts` |
+| Verified credentials and professional development | `src/data/credentials.ts` |
 | Project archive and homelab | `src/data/archive.ts` |
 | Field Notes categories | `src/data/fieldnotes.ts` |
 | Field Notes (write-ups) | `src/content/writeups/` |
@@ -115,7 +116,7 @@ Review placeholder content before publishing and ensure that all project descrip
 ## Projects and Homelab
 
 - `/projects/` is the project archive. `/projects/sentinel/` is the featured dossier, built from `src/content/sentinel/overview.md`.
-- Project files live in `src/content/projects/*.md` and generate `/projects/<slug>/`. Entries with `draft: true` are not listed or routed. Only projects with a public repository and reviewable documentation are published. NEXUS uses real screenshots taken from its own repository (`public/img/projects/`).
+- Project files live in `src/content/projects/*.md` and generate `/projects/<slug>/`. Entries with `draft: true` are not listed or routed. Selected projects with reviewable documentation are published. Public repositories are linked where available; private projects are marked and documented with scope only. NEXUS uses real screenshots taken from its own repository (`public/img/projects/`). Obranta is private and uses authentic application screenshots with a clearly labelled fictional demonstration workspace; no public repository is linked.
 - Homelab entries live in `src/content/labs/*.md` and generate `/homelab/<slug>/`. Each entry includes overview, objective, environment, architecture, configuration, experiments, findings, lessons and related Field Notes. The index is `/homelab/`.
 - Topics without enough documentation are listed in `src/data/archive.ts` as pending documentation only. They do not get a lab page.
 - Technical status distinguishes what the repository documents as existing or validated in staging, what is in development and what is planned. No metric values or test results are added without repository evidence.

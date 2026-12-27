@@ -1,0 +1,21 @@
+---
+import type { GetStaticPaths } from 'astro';
+import FieldNoteArticle from '../../../components/FieldNoteArticle.astro';
+import { getFieldNotes, type FieldNote } from '../../../lib/writeups';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const { notes } = await getFieldNotes('es');
+  return notes.map((note) => ({
+    params: { slug: note.slug },
+    props: { note },
+  }));
+};
+
+interface Props {
+  note: FieldNote;
+}
+
+const { note } = Astro.props;
+---
+
+<FieldNoteArticle note={note} lang="es" />

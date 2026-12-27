@@ -2,19 +2,29 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { pendingLabs } from '../../data/archive';
+import { getPendingLabs } from '../../i18n/data';
+import { localizePath, type Lang } from '../../i18n/config';
+import { siteCopy } from '../../i18n/pages/site';
 
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const c = siteCopy[lang].homelabIndex;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+const isLangEntry = (id: string) => (lang === 'es' ? id.startsWith('es/') : !id.startsWith('es/'));
+const slug = (id: string) => id.replace(/^es\//, '');
 const labs = (await getCollection('labs'))
+  .filter((lab) => isLangEntry(lab.id))
   .filter((lab) => !lab.data.draft)
   .sort((a, b) => a.data.order - b.data.order);
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const pendingLabs = getPendingLabs(lang);
 const pendingCount = pendingLabs.length;
 ---
 
-<Base
-  title="Homelab"
-  description="Homelab archive of Pol Gautier Alabarce: personal infrastructure laboratories on Linux, Windows, storage, monitoring, virtualisation and networking."
->
+<Base title={c.seoTitle} description={c.seoDescription} lang={lang}>
   <header class="homelab-hero">
     <div class="homelab-hero-bg" aria-hidden="true">
       <img src={`${base}/img/homelab.webp`} alt="" width="1392" height="752" fetchpriority="high" decoding="async" />
@@ -22,27 +32,24 @@ const pendingCount = pendingLabs.length;
     <div class="homelab-hero-shade" aria-hidden="true"></div>
     <div class="homelab-hero-grid" aria-hidden="true"></div>
     <div class="container homelab-hero-inner">
-      <a class="back mono" href={`${base}/projects/`}>
-        <span aria-hidden="true">←</span> Project archive
+      <a class="back mono" href={href('/projects/')}>
+        <span aria-hidden="true">←</span> {c.back}
       </a>
-      <p class="kicker">Homelab — Personal infrastructure</p>
-      <h1>Learning by <em>building.</em></h1>
-      <p class="homelab-lead">
-        Learning by building, breaking and understanding systems. A personal laboratory series for
-        Linux, Windows, storage, monitoring, virtualisation and networking.
-      </p>
+      <p class="kicker">{c.kicker}</p>
+      <h1>{c.title}<em>{c.titleEm}</em></h1>
+      <p class="homelab-lead">{c.lead}</p>
       <dl class="hero-index mono">
         <div>
-          <dt>Series</dt>
-          <dd>Homelab — 01</dd>
+          <dt>{c.series}</dt>
+          <dd>{c.seriesValue}</dd>
         </div>
         <div>
-          <dt>Documented</dt>
-          <dd>{String(labs.length).padStart(2, '0')} lab files</dd>
+          <dt>{c.documented}</dt>
+          <dd>{String(labs.length).padStart(2, '0')} {c.labFiles}</dd>
         </div>
         <div>
-          <dt>In preparation</dt>
-          <dd>{String(pendingCount).padStart(2, '0')} topics</dd>
+          <dt>{c.preparing}</dt>
+          <dd>{String(pendingCount).padStart(2, '0')} {c.topics}</dd>
         </div>
       </dl>
     </div>
@@ -52,46 +59,26 @@ const pendingCount = pendingLabs.length;
     <div class="container">
       <SectionHeading
         index="01"
-        label="Overview — Why a homelab"
-        title="A workshop for"
-        titleItalic="systems."
+        label={c.overviewLabel}
+        title={c.overviewTitle}
+        titleItalic={c.overviewTitleEm}
         id="overview-title"
       />
       <div class="overview-grid">
         <div class="overview-copy" data-reveal>
-          <p class="overview-lead">
-            I learn systems administration by building them in my own laboratories: creating the
-            environment, configuring the services, testing what happens and documenting the result.
-          </p>
-          <p>
-            These laboratories are personal learning environments, not enterprise production
-            infrastructure. Some are guided course assignments; others are self-directed
-            experiments. The homelab archive collects the ones that have documented notes and,
-            where possible, a public repository with the configuration or procedure.
-          </p>
-          <p>
-            Each lab file follows the same structure: overview, objective, environment,
-            architecture, configuration, experiments, findings and lessons learned. Topics without
-            enough documentation stay in a preparation register and do not get a lab page.
-          </p>
+          <p class="overview-lead">{c.overviewLead}</p>
+          <p>{c.overviewP1}</p>
+          <p>{c.overviewP2}</p>
         </div>
 
         <div class="principles" data-reveal>
-          <div class="principle">
-            <span class="mono principle-num">01</span>
-            <h3>Build</h3>
-            <p>Create virtual machines, storage, directory services and network configurations in a controlled environment.</p>
-          </div>
-          <div class="principle">
-            <span class="mono principle-num">02</span>
-            <h3>Break</h3>
-            <p>Test configurations, failure and recovery where mistakes are safe, observable and reversible.</p>
-          </div>
-          <div class="principle">
-            <span class="mono principle-num">03</span>
-            <h3>Understand</h3>
-            <p>Inspect behaviour, compare tools and write down what worked, what failed and why.</p>
-          </div>
+          {c.principles.map((principle) => (
+            <div class="principle">
+              <span class="mono principle-num">{principle.num}</span>
+              <h3>{principle.title}</h3>
+              <p>{principle.text}</p>
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -101,16 +88,16 @@ const pendingCount = pendingLabs.length;
     <div class="container">
       <SectionHeading
         index="02"
-        label="Lab register — Documented work"
-        title="Documented"
-        titleItalic="laboratories."
+        label={c.labsLabel}
+        title={c.labsTitle}
+        titleItalic={c.labsTitleEm}
         id="labs-title"
-        subtitle="Each entry links to its lab file and public repository. The status reflects the documentation available, not a production deployment."
+        subtitle={c.labsSubtitle}
       />
 
       <div class="lab-head mono" data-reveal>
-        <span>Series 01 — Lab files</span>
-        <span>{String(labs.length).padStart(2, '0')} entries</span>
+        <span>{c.seriesLine}</span>
+        <span>{c.entries(String(labs.length).padStart(2, '0'))}</span>
       </div>
 
       <ol class="lab-list">
@@ -127,17 +114,17 @@ const pendingCount = pendingLabs.length;
                   <p class="mono lab-category">{d.category}</p>
                   <h3>{d.title}</h3>
                   <p class="lab-summary">{d.summary}</p>
-                  <ul class="tag-list lab-tech" aria-label={`Technologies in ${d.title}`}>
+                  <ul class="tag-list lab-tech" aria-label={c.techAria(d.title)}>
                     {d.technologies.map((tech) => <li class="tag">{tech}</li>)}
                   </ul>
                 </div>
                 <div class="lab-links">
-                  <a class="btn btn--primary" href={`${base}/homelab/${lab.id}/`}>
-                    Open lab file <span aria-hidden="true">→</span>
+                  <a class="btn btn--primary" href={href(`/homelab/${slug(lab.id)}/`)}>
+                    {c.openLab} <span aria-hidden="true">→</span>
                   </a>
                   {d.repo && (
                     <a class="link-arrow" href={d.repo} rel="noopener noreferrer" target="_blank">
-                      Repository <span class="arrow" aria-hidden="true">↗</span>
+                      {c.repository} <span class="arrow" aria-hidden="true">↗</span>
                     </a>
                   )}
                 </div>
@@ -153,11 +140,11 @@ const pendingCount = pendingLabs.length;
     <div class="container">
       <SectionHeading
         index="03"
-        label="Register — Notes in preparation"
-        title="Pending"
-        titleItalic="documentation."
+        label={c.pendingLabel}
+        title={c.pendingTitle}
+        titleItalic={c.pendingTitleEm}
         id="pending-title"
-        subtitle="Topics I am working with in my labs but have not documented publicly yet. They are listed as an index only: no installation, configuration or result is claimed until their notes are reviewed."
+        subtitle={c.pendingSubtitle}
       />
       <ol class="pending-list" data-reveal>
         {
@@ -166,15 +153,12 @@ const pendingCount = pendingLabs.length;
               <span class="mono pending-code">{lab.code}</span>
               <h3>{lab.name}</h3>
               <p class="pending-focus">{lab.focus}</p>
-              <span class="mono pending-state">Notes in preparation</span>
+              <span class="mono pending-state">{c.pendingState}</span>
             </li>
           ))
         }
       </ol>
-      <p class="pending-note">
-        Public repositories used for the documented lab files are linked from each entry. If a lab
-        has no reviewable notes or evidence, it does not receive a page in this archive.
-      </p>
+      <p class="pending-note">{c.pendingNote}</p>
     </div>
   </section>
 </Base>
@@ -568,6 +552,12 @@ const pendingCount = pendingLabs.length;
 
     .lab-links {
       grid-column: 1;
+    }
+  }
+
+  @media (max-width: 350px) {
+    h1 {
+      font-size: 2.7rem;
     }
   }
 </style>

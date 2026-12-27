@@ -1,14 +1,17 @@
 ---
 import { SITE } from '../config';
+import { localizePath, type Lang } from '../i18n/config';
+import { components } from '../i18n/components';
 
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const c = components[lang].hero;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-
-const meta = [
-  { label: 'Studio', value: 'Personal portfolio · 2026' },
-  { label: 'Focus', value: 'Cybersecurity · Blue Team' },
-  { label: 'Role', value: 'Technical Project Lead — Sentinel' },
-  { label: 'Signal', value: 'In Development' },
-];
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+const meta = c.meta;
 ---
 
 <section class="hero" id="studio" aria-labelledby="hero-title">
@@ -27,28 +30,33 @@ const meta = [
 
   <div class="container hero-inner">
     <div class="hero-top mono" aria-hidden="true">
-      <span>Time / Archive</span>
-      <span>Studio 001 — Roll 01 — Lights on</span>
+      <span>{c.top[0]}</span>
+      <span>{c.top[1]}</span>
     </div>
 
     <div class="hero-body">
       <div class="hero-copy">
-        <p class="kicker">Cybersecurity · infrastructure · field notes</p>
+        <p class="kicker">{c.kicker}</p>
         <h1 id="hero-title">
           <span>Pol Gautier</span>
           <em>Alabarce</em>
         </h1>
-        <p class="hero-line">
-          Technology, systems and security.
-          Every project, a story kept in time.
-        </p>
+        <p class="hero-line">{c.line}</p>
         <div class="actions">
-          <a class="btn btn--primary" href={`${base}/#archive`}>Open the archive</a>
-          <a class="link-arrow" href={`${base}/#contact`}>
-            Leave a message <span class="arrow arrow--down" aria-hidden="true">↓</span>
+          <a class="btn btn--primary" href={href('/#archive')}>{c.archive}</a>
+          <a class="link-arrow" href={href('/#contact')}>
+            {c.contact} <span class="arrow arrow--down" aria-hidden="true">↓</span>
           </a>
           <a class="link-arrow" href={SITE.links.github} target="_blank" rel="noopener noreferrer">
             GitHub <span class="arrow" aria-hidden="true">↗</span>
+          </a>
+          <a
+            class="link-arrow"
+            href={`${base}/cv/pol-gautier-alabarce-cv-en.pdf`}
+            download="pol-gautier-alabarce-cv-en.pdf"
+            type="application/pdf"
+          >
+            {c.cv} <span class="arrow arrow--down" aria-hidden="true">↓</span>
           </a>
         </div>
       </div>
@@ -67,15 +75,15 @@ const meta = [
         <figure class="print stack-front">
           <img
             src={`${base}/img/camera.webp`}
-            alt="Analog camera, film rolls and printed photographs on a wooden desk lit by a lamp"
+            alt={c.cameraAlt}
             width="1184"
             height="880"
             loading="eager"
             decoding="async"
           />
-          <figcaption><span>Archive 001</span><span>Camera &amp; darkroom</span></figcaption>
+          <figcaption><span>{c.figcaption[0]}</span><span>{c.figcaption[1]}</span></figcaption>
         </figure>
-        <p class="stack-note mono" aria-hidden="true">Printed copy · 35 mm</p>
+        <p class="stack-note mono" aria-hidden="true">{c.stackNote}</p>
       </div>
     </div>
 

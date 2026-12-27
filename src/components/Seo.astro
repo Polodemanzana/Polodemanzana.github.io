@@ -1,51 +1,73 @@
 ---
 import { SITE } from '../config';
+import { getAlternateLinks, getLanguage, type Lang } from '../i18n/config';
+import { ui } from '../i18n/ui';
 
 interface Props {
   title?: string;
   description?: string;
   image?: string;
   noindex?: boolean;
+  lang?: Lang;
 }
 
 const {
   title,
-  description = SITE.description,
+  description,
   image = '/og-image.jpg',
   noindex = false,
+  lang = 'en',
 } = Astro.props;
 
+const t = ui[lang];
+const language = getLanguage(lang);
+const resolvedDescription = description ?? t.siteDescription;
 const base = import.meta.env.BASE_URL;
 const site = Astro.site ?? new URL(SITE.url);
-const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} · ${SITE.title}`;
+const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} · ${t.siteTitle}`;
 const path = Astro.url.pathname.replace(/\/index\.html$/, '/');
 const canonical = new URL(path, site);
 const ogImage = new URL(`${base}${image.replace(/^\/+/, '')}`, site);
-const ogImageAlt = `Time / Archive — portfolio of ${SITE.fullName}`;
+const ogImageAlt = t.ogImageAlt;
+const alternates = !noindex ? getAlternateLinks(path) : [];
+const defaultHref = alternates.find((alternate) => alternate.lang === 'en')?.href;
 
 const person = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: SITE.fullName,
   url: SITE.url,
-  jobTitle: SITE.title,
+  jobTitle: lang === 'es' ? t.siteTitle : SITE.title,
   sameAs: [SITE.links.github, SITE.links.linkedin].filter(Boolean),
   email: `mailto:${SITE.links.email}`,
 };
 ---
 
 <title>{fullTitle}</title>
-<meta name="description" content={description} />
+<meta name="description" content={resolvedDescription} />
 {noindex && <meta name="robots" content="noindex" />}
 <meta name="theme-color" content="#17191d" />
 <meta name="color-scheme" content="dark" />
 {!noindex && <link rel="canonical" href={canonical} />}
+{
+  alternates.map((alternate) => (
+    <link rel="alternate" hreflang={alternate.lang} href={new URL(alternate.href, site)} />
+  ))
+}
+{defaultHref && <link rel="alternate" hreflang="x-default" href={new URL(defaultHref, site)} />}
 
 <meta property="og:type" content="website" />
-<meta property="og:locale" content="en_US" />
+<meta property="og:locale" content={language.ogLocale} />
+{
+  alternates
+    .filter((alternate) => alternate.lang !== lang)
+    .map((alternate) => (
+      <meta property="og:locale:alternate" content={getLanguage(alternate.lang).ogLocale} />
+    ))
+}
 <meta property="og:site_name" content={SITE.fullName} />
 <meta property="og:title" content={fullTitle} />
-<meta property="og:description" content={description} />
+<meta property="og:description" content={resolvedDescription} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={ogImage} />
 <meta property="og:image:type" content="image/jpeg" />
@@ -55,7 +77,7 @@ const person = {
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={fullTitle} />
-<meta name="twitter:description" content={description} />
+<meta name="twitter:description" content={resolvedDescription} />
 <meta name="twitter:image" content={ogImage} />
 <meta name="twitter:image:alt" content={ogImageAlt} />
 

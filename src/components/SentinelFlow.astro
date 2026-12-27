@@ -5,17 +5,22 @@ interface Stage {
   text?: string;
 }
 
+import type { Lang } from '../i18n/config';
+import { components } from '../i18n/components';
+
 interface Props {
   stages: Stage[];
+  lang?: Lang;
 }
 
-const { stages } = Astro.props;
+const { stages, lang = 'en' } = Astro.props;
+const c = components[lang].sentinelFlow;
 ---
 
 <figure class="flow-board" aria-labelledby="sentinel-flow-caption">
   <figcaption id="sentinel-flow-caption" class="flow-cap mono">
-    <span>FIG. 01 — Reference workflow · 7 stages</span>
-    <span>Conceptual design · collaborative project</span>
+    <span>{c.captionA}</span>
+    <span>{c.captionB}</span>
   </figcaption>
 
   <ol class="flow-stages">
@@ -34,9 +39,8 @@ const { stages } = Astro.props;
   </ol>
 
   <p class="flow-note">
-    The sequence shows the intended relationship between stages. It is not a deployment order, and
-    it does not state that every stage is operational or that metrics have been measured. See
-    <a href="#status-title">Project status</a> for the documented progress.
+    {c.noteStart}
+    <a href="#status-title">{c.noteLink}</a> {c.noteEnd}
   </p>
 </figure>
 

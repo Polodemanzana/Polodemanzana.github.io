@@ -5,24 +5,29 @@ interface Area {
   technologies: string[];
 }
 
+import type { Lang } from '../i18n/config';
+import { components } from '../i18n/components';
+
 interface Props {
   areas: Area[];
   crossCutting?: Area[];
+  lang?: Lang;
 }
 
-const { areas, crossCutting = [] } = Astro.props;
+const { areas, crossCutting = [], lang = 'en' } = Astro.props;
+const c = components[lang].sentinelMap;
 ---
 
 <figure class="system-map" aria-labelledby="system-map-caption">
   <figcaption id="system-map-caption" class="map-cap mono">
-    <span>FIG. 02 — Four technical areas</span>
-    <span>Collaborative work · Time / Archive</span>
+    <span>{c.captionA}</span>
+    <span>{c.captionB}</span>
   </figcaption>
 
   <div class="map-core">
-    <span class="mono core-label">Project Sentinel — Core</span>
-    <strong>Integrated SOC + SOAR + Kubernetes Security platform</strong>
-    <span class="mono core-meta">Proxmox · 4 members · IN DEVELOPMENT</span>
+    <span class="mono core-label">{c.coreLabel}</span>
+    <strong>{c.coreStrong}</strong>
+    <span class="mono core-meta">{c.coreMeta}</span>
   </div>
 
   <div class="map-rail" aria-hidden="true">
@@ -35,7 +40,7 @@ const { areas, crossCutting = [] } = Astro.props;
         <li class={`map-node${i % 2 === 1 ? ' map-node--red' : ''}`}>
           <div class="node-head mono">
             <span>{String(i + 1).padStart(2, '0')}</span>
-            <span>Team area</span>
+            <span>{c.teamArea}</span>
           </div>
           <h3>{area.name}</h3>
           <p class="mono node-tech">{area.technologies.slice(0, 7).join(' · ')}</p>
@@ -47,7 +52,7 @@ const { areas, crossCutting = [] } = Astro.props;
   {
     crossCutting.length > 0 && (
       <div class="map-crosscut">
-        <p class="mono crosscut-label">Cross-cutting work</p>
+        <p class="mono crosscut-label">{c.crosscut}</p>
         <ul>
           {crossCutting.map((item) => (
             <li>
@@ -60,10 +65,7 @@ const { areas, crossCutting = [] } = Astro.props;
     )
   }
 
-  <p class="map-note">
-    Logical map of the four main technical areas and the two cross-cutting workstreams documented
-    in the public repository. It does not indicate a deployment order or individual authorship.
-  </p>
+  <p class="map-note">{c.note}</p>
 </figure>
 
 <style>

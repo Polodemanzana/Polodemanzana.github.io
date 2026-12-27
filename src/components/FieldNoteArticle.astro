@@ -2,17 +2,21 @@
 import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { formatNoteDate, getFieldNotes, type FieldNote } from '../lib/writeups';
+import { localizePath, type Lang } from '../i18n/config';
+import { components } from '../i18n/components';
 
 interface Props {
   note: FieldNote;
   preview?: boolean;
+  lang?: Lang;
 }
 
-const { note, preview = false } = Astro.props;
+const { note, preview = false, lang = 'en' } = Astro.props;
+const c = components[lang].fieldNote;
 
-const entry = await getEntry('writeups', note.slug);
+const entry = await getEntry('writeups', note.entryId);
 if (!entry) {
-  throw new Error(`Field note ${note.slug} not found.`);
+  throw new Error(`Field note ${note.entryId} not found.`);
 }
 const { Content, headings } = await render(entry);
 const toc = headings.filter((heading) => heading.depth === 2);
@@ -20,34 +24,35 @@ const toc = headings.filter((heading) => heading.depth === 2);
 let newer: FieldNote | null = null;
 let older: FieldNote | null = null;
 if (!preview) {
-  const { newestFirst } = await getFieldNotes();
+  const { newestFirst } = await getFieldNotes(lang);
   const index = newestFirst.findIndex((item) => item.slug === note.slug);
   newer = index > 0 ? newestFirst[index - 1] : null;
   older = index >= 0 && index < newestFirst.length - 1 ? newestFirst[index + 1] : null;
 }
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const noteHref = (slug: string) => `${base}${localizePath(lang, `/writeups/${slug}/`)}`;
 const pageTitle = preview
-  ? `DRAFT PREVIEW · ${note.code} · ${note.title}`
+  ? `${c.draftPreviewTitle} · ${note.code} · ${note.title}`
   : note.draft
-    ? `DRAFT · ${note.code} · ${note.title} — Field Notes`
-    : `${note.code} · ${note.title} — Field Notes`;
+    ? `${c.draftTitle} · ${note.code} · ${note.title} — ${c.fieldNotes}`
+    : `${note.code} · ${note.title} — ${c.fieldNotes}`;
 ---
 
-<Base title={pageTitle} description={note.summary}>
+<Base title={pageTitle} description={note.summary} lang={lang}>
   {
     (preview || note.draft) && (
       <div class="draft-banner" role="status">
         <div class="container draft-banner-inner mono">
           {preview ? (
             <>
-              <span class="draft-flag">Unpublished draft — local preview</span>
-              <span>{note.code} · Hidden from the public index · Not for publication</span>
+              <span class="draft-flag">{c.unpublishedDraft}</span>
+              <span>{note.code} · {c.hiddenNote}</span>
             </>
           ) : (
             <>
-              <span class="draft-flag">DRAFT — Work in progress</span>
-              <span>{note.code} · Public draft · Not completed or formally published research</span>
+              <span class="draft-flag">{c.draftFlag}</span>
+              <span>{note.code} · {c.publicDraft}</span>
             </>
           )}
         </div>
@@ -61,18 +66,18 @@ const pageTitle = preview
     </div>
     <div class="note-head-shade" aria-hidden="true"></div>
     <div class="container note-head-inner">
-      <a class="back mono" href={`${base}/writeups/`}>
-        <span aria-hidden="true">←</span> {preview ? 'Public Field Notes' : 'All field notes'}
+      <a class="back mono" href={`${base}${localizePath(lang, '/writeups/')}`}>
+        <span aria-hidden="true">←</span> {preview ? c.publicIndex : c.allNotes}
       </a>
 
       <div class="note-top mono">
-        <span>{preview || note.draft ? `Draft ${note.code}` : `Field Note ${note.code}`}</span>
+        <span>{preview || note.draft ? c.draftCode(note.code) : c.noteCode(note.code)}</span>
         <span>
           {preview
-            ? 'Local preview — unpublished'
+            ? c.localPreview
             : note.draft
-              ? 'Public draft — work in progress'
-              : `Studio archive — ${note.categoryCode}`}
+              ? c.publicDraftShort
+              : c.archiveCode(note.categoryCode)}
         </span>
       </div>
 
@@ -84,26 +89,26 @@ const pageTitle = preview
         {
           preview || note.draft ? (
             <div>
-              <dt class="mono">Status</dt>
-              <dd>{preview ? 'Unpublished draft' : 'Draft — work in progress'}</dd>
+              <dt class="mono">{c.status}</dt>
+              <dd>{preview ? c.unpublishedDraftStatus : c.draftStatus}</dd>
             </div>
           ) : (
             <div>
-              <dt class="mono">Published</dt>
-              <dd>{formatNoteDate(note.date)}</dd>
+              <dt class="mono">{c.published}</dt>
+              <dd>{formatNoteDate(note.date, lang)}</dd>
             </div>
           )
         }
         <div>
-          <dt class="mono">Category</dt>
+          <dt class="mono">{c.category}</dt>
           <dd>{note.categoryLabel}</dd>
         </div>
         <div>
-          <dt class="mono">Reading time</dt>
-          <dd>{preview ? `~${note.readingMinutes} min` : `${note.readingMinutes} min`}</dd>
+          <dt class="mono">{c.readingTime}</dt>
+          <dd>{preview ? c.minEst(note.readingMinutes) : c.min(note.readingMinutes)}</dd>
         </div>
         <div>
-          <dt class="mono">Record</dt>
+          <dt class="mono">{c.record}</dt>
           <dd>{note.code}</dd>
         </div>
       </dl>
@@ -114,33 +119,33 @@ const pageTitle = preview
     <div class="container note-grid">
       <aside class="note-aside">
         <div class="aside-block">
-          <p class="mono aside-label">{preview || note.draft ? 'Draft file' : 'File note'}</p>
+          <p class="mono aside-label">{preview || note.draft ? c.draftFile : c.fileNote}</p>
           <dl class="aside-meta">
-            <div><dt class="mono">Code</dt><dd>{note.code}</dd></div>
+            <div><dt class="mono">{c.code}</dt><dd>{note.code}</dd></div>
             {
               preview ? (
-                <div><dt class="mono">Status</dt><dd>Draft · not published</dd></div>
+                <div><dt class="mono">{c.status}</dt><dd>{c.notPublished}</dd></div>
               ) : note.draft ? (
                 <>
-                  <div><dt class="mono">Status</dt><dd>Draft · work in progress</dd></div>
-                  <div><dt class="mono">Date</dt><dd>{formatNoteDate(note.date)}</dd></div>
+                  <div><dt class="mono">{c.status}</dt><dd>{c.draftStatus}</dd></div>
+                  <div><dt class="mono">{c.date}</dt><dd>{formatNoteDate(note.date, lang)}</dd></div>
                 </>
               ) : (
-                <div><dt class="mono">Date</dt><dd>{formatNoteDate(note.date)}</dd></div>
+                <div><dt class="mono">{c.date}</dt><dd>{formatNoteDate(note.date, lang)}</dd></div>
               )
             }
-            <div><dt class="mono">Category</dt><dd>{note.categoryLabel}</dd></div>
+            <div><dt class="mono">{c.category}</dt><dd>{note.categoryLabel}</dd></div>
             <div>
-              <dt class="mono">Reading</dt>
-              <dd>{preview ? `~${note.readingMinutes} min (est.)` : `${note.readingMinutes} min`}</dd>
+              <dt class="mono">{c.reading}</dt>
+              <dd>{preview ? c.minEst(note.readingMinutes) : c.min(note.readingMinutes)}</dd>
             </div>
           </dl>
         </div>
 
         {
           toc.length > 0 && (
-            <nav class="aside-block" aria-label="Contents">
-              <p class="mono aside-label">Contents</p>
+            <nav class="aside-block" aria-label={c.contents}>
+              <p class="mono aside-label">{c.contents}</p>
               <ol class="toc">
                 {toc.map((heading) => (
                   <li><a href={`#${heading.slug}`}>{heading.text}</a></li>
@@ -153,7 +158,7 @@ const pageTitle = preview
         {
           note.tags.length > 0 && (
             <div class="aside-block">
-              <p class="mono aside-label">Tags</p>
+              <p class="mono aside-label">{c.tags}</p>
               <ul class="tag-list">
                 {note.tags.map((tag) => <li class="tag">{tag}</li>)}
               </ul>
@@ -178,10 +183,10 @@ const pageTitle = preview
     {
       !preview && (older || newer) && (
         <div class="container">
-          <nav class="note-nav" aria-label="More field notes">
+          <nav class="note-nav" aria-label={c.moreNotes}>
             {older ? (
-              <a class="nav-card" href={`${base}/writeups/${older.slug}/`}>
-                <span class="mono nav-dir">← Older note</span>
+              <a class="nav-card" href={noteHref(older.slug)}>
+                <span class="mono nav-dir">{c.older}</span>
                 <span class="mono nav-code">{older.code} · {older.categoryLabel}</span>
                 <span class="nav-title">{older.title}</span>
               </a>
@@ -189,8 +194,8 @@ const pageTitle = preview
               <span />
             )}
             {newer ? (
-              <a class="nav-card nav-card--next" href={`${base}/writeups/${newer.slug}/`}>
-                <span class="mono nav-dir">Newer note →</span>
+              <a class="nav-card nav-card--next" href={noteHref(newer.slug)}>
+                <span class="mono nav-dir">{c.newer}</span>
                 <span class="mono nav-code">{newer.code} · {newer.categoryLabel}</span>
                 <span class="nav-title">{newer.title}</span>
               </a>
@@ -206,9 +211,7 @@ const pageTitle = preview
       (note.draft || preview) && (
         <div class="container">
           <p class="preview-foot mono">
-            {preview
-              ? `End of draft · ${note.code} · This note is hidden from the public Field Notes index until its draft flag is removed and its content is reviewed.`
-              : `End of public draft · ${note.code} · This is a work in progress, not completed or formally published research. Content may change as the project develops.`}
+            {preview ? c.previewFoot(note.code) : c.draftFoot(note.code)}
           </p>
         </div>
       )
@@ -678,7 +681,7 @@ const pageTitle = preview
     padding: clamp(1rem, 3vw, 1.75rem);
     border: 1px solid var(--hairline);
     border-radius: var(--radius-photo);
-    background: rgba(255, 250, 240, 0.4);
+    background: var(--paper-card);
   }
 
   .content :global(.diagram-label) {
@@ -881,7 +884,7 @@ const pageTitle = preview
 
   .nav-card:hover {
     border-color: var(--accent);
-    background: rgba(255, 250, 240, 0.35);
+    background: var(--paper-card);
     color: var(--fg);
   }
 

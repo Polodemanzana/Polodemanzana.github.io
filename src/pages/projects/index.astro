@@ -2,26 +2,37 @@
 import { getEntry, getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
+import { localizePath, type Lang } from '../../i18n/config';
+import { siteCopy } from '../../i18n/pages/site';
 
-const sentinel = await getEntry('sentinel', 'overview');
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const c = siteCopy[lang].projectsIndex;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+const isLangEntry = (id: string) => (lang === 'es' ? id.startsWith('es/') : !id.startsWith('es/'));
+const slug = (id: string) => id.replace(/^es\//, '');
+
+const sentinel = await getEntry('sentinel', lang === 'es' ? 'es/overview' : 'overview');
 if (!sentinel) {
   throw new Error('PROJECT SENTINEL entry not found.');
 }
 
 const s = sentinel.data;
 const projects = (await getCollection('projects'))
+  .filter((project) => isLangEntry(project.id))
   .filter((project) => !project.data.draft)
   .sort((a, b) => a.data.order - b.data.order);
 const labs = (await getCollection('labs'))
+  .filter((lab) => isLangEntry(lab.id))
   .filter((lab) => !lab.data.draft)
   .sort((a, b) => a.data.order - b.data.order);
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<Base
-  title="Project archive"
-  description="Project archive of Pol Gautier Alabarce: PROJECT SENTINEL as the featured project, documented personal projects and technical homelab labs."
->
+<Base title={c.seoTitle} description={c.seoDescription} lang={lang}>
   <header class="archive-hero">
     <div class="archive-hero-bg" aria-hidden="true">
       <img src={`${base}/img/archive.webp`} alt="" width="1392" height="752" fetchpriority="high" decoding="async" />
@@ -29,27 +40,24 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="archive-hero-shade" aria-hidden="true"></div>
     <div class="archive-hero-grid" aria-hidden="true"></div>
     <div class="container archive-hero-inner">
-      <a class="back mono" href={`${base}/`}>
-        <span aria-hidden="true">←</span> Back to the studio
+      <a class="back mono" href={href('/')}>
+        <span aria-hidden="true">←</span> {c.back}
       </a>
-      <p class="kicker">Projects — Technical archive</p>
-      <h1>Project <em>archive.</em></h1>
-      <p class="archive-lead">
-        Projects, documented experiments and personal infrastructure. The archive is selective:
-        each file exists because there is public evidence to explain it honestly.
-      </p>
+      <p class="kicker">{c.kicker}</p>
+      <h1>{c.title} <em>{c.titleEm}</em></h1>
+      <p class="archive-lead">{c.lead}</p>
       <dl class="archive-index mono">
         <div>
-          <dt>Featured</dt>
-          <dd>01 · Sentinel</dd>
+          <dt>{c.index.featured}</dt>
+          <dd>{c.index.featuredValue}</dd>
         </div>
         <div>
-          <dt>Project files</dt>
-          <dd>{String(projects.length).padStart(2, '0')} published</dd>
+          <dt>{c.index.files}</dt>
+          <dd>{String(projects.length).padStart(2, '0')} {c.index.published}</dd>
         </div>
         <div>
-          <dt>Homelab</dt>
-          <dd>{String(labs.length).padStart(2, '0')} documented labs</dd>
+          <dt>{c.index.homelab}</dt>
+          <dd>{String(labs.length).padStart(2, '0')} {c.index.documentedLabs}</dd>
         </div>
       </dl>
     </div>
@@ -59,62 +67,57 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <section class="section feature-section" aria-labelledby="featured-title">
     <div class="container">
       <div class="section-line mono" data-reveal>
-        <span>01 — Featured project</span>
-        <span>Special Collection · File 001</span>
+        <span>{c.sectionLineA}</span>
+        <span>{c.sectionLineB}</span>
       </div>
 
       <article class="feature" data-reveal>
         <figure class="print feature-print">
           <img
             src={`${base}/img/sentinel.webp`}
-            alt="Data centre corridor with blue lights and a red glow at the far end — decorative studio photograph, not a Sentinel screenshot"
+            alt={c.featureAlt}
             width="1392"
             height="752"
             loading="lazy"
             decoding="async"
           />
-          <figcaption><span>EXP-001 — Sentinel</span><span>Decorative studio photograph</span></figcaption>
+          <figcaption><span>EXP-001 — Sentinel</span><span>{c.decorative}</span></figcaption>
         </figure>
 
         <div class="feature-body">
           <div class="feature-top mono">
-            <span>EXP-001 / Featured project</span>
+            <span>{c.featureTop}</span>
             <span class="status">{s.status}</span>
           </div>
-          <h2 id="featured-title">Project <em>Sentinel</em></h2>
+          <h2 id="featured-title">{c.featureTitle} <em>{c.featureTitleEm}</em></h2>
           <p class="feature-lead">{s.tagline}</p>
           <p class="feature-text">{s.overview[1]}</p>
 
           <dl class="feature-facts">
             <div>
-              <dt class="mono">Role</dt>
+              <dt class="mono">{c.role}</dt>
               <dd>{s.role.title}</dd>
             </div>
             <div>
-              <dt class="mono">Team</dt>
-              <dd>{s.teamSize} members · collective work</dd>
+              <dt class="mono">{c.team}</dt>
+              <dd>{s.teamSize} {c.teamSuffix}</dd>
             </div>
             <div>
-              <dt class="mono">Focus</dt>
-              <dd>SOC · SOAR · Infrastructure · Kubernetes Security</dd>
+              <dt class="mono">{c.focus}</dt>
+              <dd>{c.focusValue}</dd>
             </div>
           </dl>
 
-          <ul class="tag-list feature-tags" aria-label="PROJECT SENTINEL focus areas">
-            <li class="tag">SOC</li>
-            <li class="tag">SOAR</li>
-            <li class="tag">Kubernetes Security</li>
-            <li class="tag">Proxmox</li>
-            <li class="tag">Detection</li>
-            <li class="tag">Integration</li>
+          <ul class="tag-list feature-tags" aria-label={c.tagsAria}>
+            {c.tags.map((tag) => <li class="tag">{tag}</li>)}
           </ul>
 
           <div class="actions">
-            <a class="btn btn--primary" href={`${base}/projects/sentinel/`}>
-              Open Sentinel dossier <span aria-hidden="true">→</span>
+            <a class="btn btn--primary" href={href('/projects/sentinel/')}>
+              {c.openDossier} <span aria-hidden="true">→</span>
             </a>
             <a class="link-arrow" href={s.repo} rel="noopener noreferrer" target="_blank">
-              Repository <span class="arrow" aria-hidden="true">↗</span>
+              {c.repository} <span class="arrow" aria-hidden="true">↗</span>
             </a>
           </div>
         </div>
@@ -123,35 +126,48 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </section>
 
   <!-- OTHER PROJECTS -->
-  <section class="section on-paper" aria-labelledby="projects-title">
+  <section class="section on-paper section--diag section--diag--reverse section--diag--deep" aria-labelledby="projects-title">
     <div class="container">
       <SectionHeading
         index="02"
-        label="Other projects — Verified work"
-        title="Other project"
-        titleItalic="files."
+        label={c.otherLabel}
+        title={c.otherTitle}
+        titleItalic={c.otherTitleEm}
         id="projects-title"
-        subtitle="Only projects with a public repository and reviewable documentation are listed here. The archive does not publish placeholders."
+        subtitle={c.otherSubtitle}
       />
 
       <div class="project-files">
         {
           projects.map((project) => {
             const p = project.data;
+            const projectHref = href(`/projects/${slug(project.id)}/`);
             return (
-              <article class="project-file" data-reveal>
+              <article
+                class:list={['project-file', { 'project-file--warm': p.accent === 'warm' }]}
+                data-reveal
+              >
                 <figure class="print project-print">
                   {p.image && (
                     <img
                       src={`${base}${p.image}`}
                       alt={p.imageAlt}
-                      width="1440"
-                      height="900"
+                      width={p.imageWidth}
+                      height={p.imageHeight}
                       loading="lazy"
                       decoding="async"
                     />
                   )}
-                  <figcaption><span>{p.code} — {p.name}</span><span>Own project screenshot</span></figcaption>
+                  <figcaption>
+                    <span>{p.code} — {p.name}</span>
+                    <span>
+                      {p.repo
+                        ? c.shotRepo
+                        : p.screenshots.length > 0
+                          ? c.shotDemo
+                          : c.decorative}
+                    </span>
+                  </figcaption>
                 </figure>
 
                 <div class="project-body">
@@ -169,17 +185,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                     </ul>
                   )}
 
-                  <ul class="tag-list" aria-label={`Technologies in ${p.name}`}>
+                  <ul class="tag-list" aria-label={c.techAria(p.name)}>
                     {p.tech.map((tech) => <li class="tag">{tech}</li>)}
                   </ul>
 
                   <div class="actions">
-                    <a class="btn btn--primary" href={`${base}/projects/${project.id}/`}>
-                      Open project file <span aria-hidden="true">→</span>
+                    <a class="btn btn--primary" href={projectHref}>
+                      {c.openProject} <span aria-hidden="true">→</span>
                     </a>
                     {p.repo && (
                       <a class="link-arrow" href={p.repo} rel="noopener noreferrer" target="_blank">
-                        Repository <span class="arrow" aria-hidden="true">↗</span>
+                        {c.repository} <span class="arrow" aria-hidden="true">↗</span>
                       </a>
                     )}
                   </div>
@@ -197,11 +213,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="container">
       <SectionHeading
         index="03"
-        label="Homelab — Personal infrastructure"
-        title="Learning by"
-        titleItalic="building."
+        label={c.homelabLabel}
+        title={c.homelabTitle}
+        titleItalic={c.homelabTitleEm}
         id="homelab-title"
-        subtitle="A separate series for personal laboratories: storage, Linux, Windows systems, monitoring and virtualisation. Each entry follows a lab file structure."
+        subtitle={c.homelabSubtitle}
       />
 
       <div class="homelab-layout">
@@ -209,35 +225,31 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <figure class="plate homelab-plate">
             <img
               src={`${base}/img/homelab.webp`}
-              alt="Network and server cabinet in a wooden corner lit by a warm lamp and blue status lights — decorative studio photograph"
+              alt={c.homelabAlt}
               width="1392"
               height="752"
               loading="lazy"
               decoding="async"
             />
-            <figcaption><span>Homelab — Series 01</span><span>Decorative studio photograph</span></figcaption>
+            <figcaption><span>{c.homelabFig[0]}</span><span>{c.homelabFig[1]}</span></figcaption>
           </figure>
-          <p class="homelab-motto">Learning by building, breaking and understanding systems.</p>
-          <p class="homelab-text">
-            These are personal laboratories, not production infrastructure. Each documented lab
-            records its environment, configuration, experiments and lessons, with a link to the
-            public repository that supports it.
-          </p>
-          <a class="btn btn--primary" href={`${base}/homelab/`}>
-            Open homelab archive <span aria-hidden="true">→</span>
+          <p class="homelab-motto">{c.homelabMotto}</p>
+          <p class="homelab-text">{c.homelabText}</p>
+          <a class="btn btn--primary" href={href('/homelab/')}>
+            {c.openHomelab} <span aria-hidden="true">→</span>
           </a>
         </div>
 
         <div class="lab-register" data-reveal>
           <div class="register-head mono">
-            <span>Lab register</span>
-            <span>{String(labs.length).padStart(2, '0')} documented</span>
+            <span>{c.register}</span>
+            <span>{String(labs.length).padStart(2, '0')} {c.documented}</span>
           </div>
           <ol>
             {
               labs.map((lab) => (
                 <li>
-                  <a href={`${base}/homelab/${lab.id}/`}>
+                  <a href={href(`/homelab/${slug(lab.id)}/`)}>
                     <span class="mono register-code">{lab.data.code}</span>
                     <div>
                       <span class="mono register-meta">{lab.data.category} · {lab.data.status}</span>
@@ -250,10 +262,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
               ))
             }
           </ol>
-          <p class="register-note">
-            Other homelab topics are still being documented. They are added here only when their
-            notes and evidence are ready.
-          </p>
+          <p class="register-note">{c.registerNote}</p>
         </div>
       </div>
     </div>
@@ -544,6 +553,29 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     aspect-ratio: 16 / 10;
     object-fit: cover;
     object-position: left top;
+  }
+
+  .project-file--warm .project-print {
+    transform: rotate(-1deg);
+    border-top: 2px solid var(--warm-wood);
+  }
+
+  .project-file--warm .project-print img {
+    aspect-ratio: 1919 / 1079;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .project-file--warm .project-print figcaption {
+    flex-wrap: wrap;
+  }
+
+  .project-file--warm .project-top {
+    border-bottom-color: rgba(115, 90, 64, 0.5);
+  }
+
+  .project-file--warm .tag {
+    border-color: rgba(115, 90, 64, 0.35);
   }
 
   .project-body {

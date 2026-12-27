@@ -1,0 +1,31 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import HomelabDetail from '../../homelab/[slug].astro';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const all = (await getCollection('labs'))
+    .filter((lab) => lab.id.startsWith('es/'))
+    .filter((lab) => !lab.data.draft)
+    .sort((a, b) => a.data.order - b.data.order);
+
+  return all.map((lab, index) => ({
+    params: { slug: lab.id.replace(/^es\//, '') },
+    props: {
+      lab,
+      previous: all[index - 1] ?? null,
+      next: all[index + 1] ?? null,
+    },
+  }));
+};
+
+interface Props {
+  lab: CollectionEntry<'labs'>;
+  previous: CollectionEntry<'labs'> | null;
+  next: CollectionEntry<'labs'> | null;
+}
+
+const { lab, previous, next } = Astro.props;
+---
+
+<HomelabDetail lab={lab} previous={previous} next={next} lang="es" />

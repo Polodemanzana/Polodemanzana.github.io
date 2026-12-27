@@ -3,7 +3,7 @@ import FieldNoteArticle from '../../components/FieldNoteArticle.astro';
 import { getFieldNotes } from '../../lib/writeups';
 
 export async function getStaticPaths() {
-  const { notes } = await getFieldNotes();
+  const { notes } = await getFieldNotes('en');
   return notes.map((note) => ({
     params: { slug: note.slug },
     props: { note },
@@ -13,4 +13,4 @@ export async function getStaticPaths() {
 const { note } = Astro.props;
 ---
 
-<FieldNoteArticle note={note} />
+<FieldNoteArticle note={note} lang="en" />

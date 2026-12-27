@@ -20,6 +20,44 @@
   border-top: 0;
 }
 
+/* Transiciones diagonales decorativas entre superficies editoriales. */
+.section--diag {
+  position: relative;
+  border-top: 0;
+}
+
+.section--diag > .container {
+  position: relative;
+  z-index: 1;
+}
+
+.section--diag::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: clamp(1.75rem, 3.6vw, 3.25rem);
+  z-index: 0;
+  pointer-events: none;
+  background: var(--diag-fill, var(--paper));
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.section--diag--reverse::before {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.section--diag--paper {
+  --diag-fill: var(--paper);
+}
+
+.section--diag--midnight {
+  --diag-fill: var(--midnight);
+}
+
+.section--diag--deep {
+  --diag-fill: var(--midnight-deep);
+}
+
 .kicker {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
@@ -281,4 +319,25 @@
 .on-paper .plate {
   border-color: var(--hairline);
   background: var(--paper-soft);
+}
+
+@media (max-width: 560px) {
+  .tag {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .sec-head {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+
+  .sec-index {
+    padding-top: 0.55rem;
+  }
+
+  .sec-head h2 {
+    overflow-wrap: break-word;
+  }
 }

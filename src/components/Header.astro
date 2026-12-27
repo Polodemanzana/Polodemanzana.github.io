@@ -1,31 +1,38 @@
 ---
 import { SITE } from '../config';
+import {
+  LANGUAGES,
+  getAlternatePath,
+  localizePath,
+  type Lang,
+} from '../i18n/config';
+import { ui } from '../i18n/ui';
 
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const t = ui[lang];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
 
-const indexLinks = [
-  { href: `${base}/#studio`, label: 'The studio', meta: 'Home', num: '01' },
-  { href: `${base}/#about`, label: 'About', meta: 'The person behind the lens', num: '02' },
-  { href: `${base}/#experience`, label: 'Experience', meta: 'Professional record', num: '03' },
-  { href: `${base}/#education`, label: 'Education', meta: 'Academic record', num: '04' },
-  { href: `${base}/#toolkit`, label: 'Toolkit', meta: 'Technical inventory', num: '05' },
-  { href: `${base}/#archive`, label: 'Projects', meta: 'The archive', num: '06' },
-  { href: `${base}/#sentinel`, label: 'Sentinel', meta: 'Special Collection', num: '07' },
-  { href: `${base}/writeups/`, label: 'Field Notes', meta: 'Technical write-ups', num: 'FN' },
-  { href: `${base}/#contact`, label: 'Contact', meta: 'Leave a message', num: '08' },
-];
+const indexLinks = t.header.links.map((link) => ({ ...link, href: href(link.href) }));
 
-const secondary = [
-  { href: `${base}/projects/`, label: 'Project archive' },
-  { href: `${base}/homelab/`, label: 'Homelab' },
-  { href: `${base}/projects/sentinel/`, label: 'Project Sentinel dossier' },
-  { href: SITE.links.github, label: 'GitHub', external: true },
-];
+const secondary = t.header.menuSecondary.map((link) => ({
+  ...link,
+  href: 'external' in link && link.external ? link.href : href(link.href),
+}));
+
+const languageLinks = LANGUAGES.map((language) => ({
+  ...language,
+  href: `${base}${getAlternatePath(Astro.url.pathname, language.code)}`,
+}));
 ---
 
 <header class="site-header" data-header>
   <div class="container header-inner">
-    <a class="brand" href={`${base}/`} aria-label={`${SITE.fullName} — home`}>
+    <a class="brand" href={href('/')} aria-label={t.header.homeAria}>
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
         <rect x="2" y="7" width="28" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
         <circle cx="16" cy="16" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
@@ -38,24 +45,52 @@ const secondary = [
       </span>
     </a>
 
-    <button
-      class="index-toggle"
-      type="button"
-      aria-expanded="false"
-      aria-controls="studio-index"
-      aria-label="Open studio index"
-      data-menu-toggle
-    >
-      <span class="toggle-label">Index</span>
-      <span class="toggle-icon" aria-hidden="true"><i></i><i></i></span>
-    </button>
+    <div class="header-tools">
+      <nav class="lang-switch" aria-label={t.languageSwitch}>
+        <span class="sr-only">{t.languageLabel}:</span>
+        {
+          languageLinks.map((language) =>
+            language.code === lang ? (
+              <span class="lang-option is-active" aria-current="page" lang={language.htmlLang}>
+                {language.short}
+              </span>
+            ) : (
+              <a
+                class="lang-option"
+                href={language.href}
+                hreflang={language.htmlLang}
+                lang={language.htmlLang}
+                aria-label={language.label}
+              >
+                {language.short}
+              </a>
+            ),
+          )
+        }
+      </nav>
+      <button
+        class="index-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="studio-index"
+        aria-label={t.header.toggleOpenAria}
+        data-menu-toggle
+        data-label-open={t.header.toggleLabel}
+        data-label-close={t.header.toggleClose}
+        data-aria-open={t.header.toggleOpenAria}
+        data-aria-close={t.header.toggleCloseAria}
+      >
+        <span class="toggle-label">{t.header.toggleLabel}</span>
+        <span class="toggle-icon" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
   </div>
 </header>
 
-<div class="studio-index" id="studio-index" role="dialog" aria-modal="true" aria-label="Portfolio index" hidden data-menu>
+<div class="studio-index" id="studio-index" role="dialog" aria-modal="true" aria-label={t.header.indexDialog} hidden data-menu>
   <div class="container menu-grid">
-    <nav class="menu-nav" aria-label="Portfolio sections">
-      <p class="kicker menu-kicker">Studio index — select a scene</p>
+    <nav class="menu-nav" aria-label={t.header.menuNav}>
+      <p class="kicker menu-kicker">{t.header.menuKicker}</p>
       <ol class="menu-list">
         {
           indexLinks.map((link) => (
@@ -75,8 +110,8 @@ const secondary = [
           secondary.map((link) => (
             <a
               href={link.href}
-              target={link.external ? '_blank' : undefined}
-              rel={link.external ? 'noopener noreferrer' : undefined}
+              target={'external' in link && link.external ? '_blank' : undefined}
+              rel={'external' in link && link.external ? 'noopener noreferrer' : undefined}
             >
               {link.label} ↗
             </a>
@@ -85,21 +120,21 @@ const secondary = [
       </div>
     </nav>
 
-    <aside class="menu-aside" aria-label="Studio information">
+    <aside class="menu-aside" aria-label={t.header.asideAria}>
       <figure class="print menu-print">
         <img
           src={`${base}/img/night.webp`}
-          alt="A photographic studio window glowing on a rainy street at night"
+          alt={t.header.nightAlt}
           width="1392"
           height="752"
           loading="lazy"
           decoding="async"
         />
-        <figcaption><span>Studio 001</span><span>Night roll</span></figcaption>
+        <figcaption><span>{t.header.nightCaption[0]}</span><span>{t.header.nightCaption[1]}</span></figcaption>
       </figure>
       <div class="menu-contact mono">
-        <p>POL GAUTIER ALABARCE</p>
-        <p>Cybersecurity · Blue Team · Infrastructure</p>
+        <p>{t.header.contactLines[0]}</p>
+        <p>{t.header.contactLines[1]}</p>
         <ul>
           <li><a href={SITE.links.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
           <li><a href={SITE.links.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>
@@ -128,8 +163,10 @@ const secondary = [
     const setOpen = (open: boolean) => {
       header.toggleAttribute('data-open', open);
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Close studio index' : 'Open studio index');
-      if (label) label.textContent = open ? 'Close' : 'Index';
+      const ariaLabel = open ? toggle.dataset.ariaClose : toggle.dataset.ariaOpen;
+      if (ariaLabel) toggle.setAttribute('aria-label', ariaLabel);
+      const labelText = open ? toggle.dataset.labelClose : toggle.dataset.labelOpen;
+      if (label && labelText) label.textContent = labelText;
       background.forEach((el) => {
         el.inert = open;
       });
@@ -202,6 +239,67 @@ const secondary = [
 
   .brand:hover {
     color: var(--paper);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .header-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex: none;
+  }
+
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.2rem;
+    border: 1px solid rgba(233, 224, 208, 0.2);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    line-height: 1;
+  }
+
+  .lang-option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.9rem;
+    padding: 0.4rem 0.35rem;
+    border-radius: calc(var(--radius) - 2px);
+    color: var(--fg-muted, #8e8980);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease);
+  }
+
+  .lang-option:hover {
+    color: var(--paper);
+    background: rgba(233, 224, 208, 0.08);
+  }
+
+  .lang-option.is-active {
+    color: var(--midnight-deep);
+    background: var(--paper-soft);
+  }
+
+  .lang-option:focus-visible {
+    outline: 2px solid var(--signal-red-bright);
+    outline-offset: 2px;
   }
 
   .brand-mark {
@@ -470,6 +568,20 @@ const secondary = [
 
     .menu-link {
       grid-template-columns: 2.25rem minmax(0, 1fr);
+    }
+
+    .header-tools {
+      gap: 0.4rem;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .brand-text {
+      display: none;
+    }
+
+    .index-toggle {
+      padding: 0.55rem 0.65rem;
     }
   }
 </style>

@@ -5,61 +5,55 @@ import Hero from '../components/Hero.astro';
 import StudioStrip from '../components/StudioStrip.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import SentinelCollection from '../components/SentinelCollection.astro';
+import ProfessionalDevelopment from '../components/ProfessionalDevelopment.astro';
 import ContactLinks from '../components/ContactLinks.astro';
 import SkillInventory from '../components/SkillInventory.astro';
-import { experienceEntries } from '../data/experience';
-import { educationRecord } from '../data/education';
+import { getExperienceEntries, getEducationRecords } from '../i18n/data';
+import { localizePath, type Lang } from '../i18n/config';
+import { homeCopy } from '../i18n/pages/home';
 
-const sentinel = await getEntry('sentinel', 'overview');
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const c = homeCopy[lang];
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+const isLangEntry = (id: string) => (lang === 'es' ? id.startsWith('es/') : !id.startsWith('es/'));
+const slugFromId = (id: string) => id.replace(/^es\//, '');
+
+const sentinel = await getEntry('sentinel', lang === 'es' ? 'es/overview' : 'overview');
 if (!sentinel) {
   throw new Error('PROJECT SENTINEL entry not found.');
 }
 const otherProjects = (await getCollection('projects'))
+  .filter((project) => isLangEntry(project.id))
   .filter((project) => !project.data.draft)
   .sort((a, b) => a.data.order - b.data.order);
 const archiveLabs = (await getCollection('labs'))
+  .filter((lab) => isLangEntry(lab.id))
   .filter((lab) => !lab.data.draft)
   .sort((a, b) => a.data.order - b.data.order);
 
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-
-const focusAreas = [
-  'Blue Team operations',
-  'Infrastructure security',
-  'Linux systems',
-  'Networking',
-  'Security monitoring',
-  'SIEM',
-  'Endpoint protection',
-  'Incident response',
-  'Automation & scripting',
-];
-
-const aboutFields = [
-  { label: 'Name', value: 'Pol Gautier Alabarce' },
-  { label: 'Profile', value: 'Cybersecurity & Systems Administration student' },
-  { label: 'Focus', value: 'Blue Team operations · Infrastructure security · Linux · Networking' },
-  { label: 'Currently', value: 'CFGS ASIR, second year · Internship at Econocom (Blue Team)' },
-  { label: 'Approach', value: 'Infrastructure labs · Hands-on experiments · Technical documentation' },
-  {
-    label: 'Project role',
-    value: 'Technical Project Lead & Cybersecurity Engineer · PROJECT SENTINEL',
-  },
-];
+const experienceEntries = getExperienceEntries(lang);
+const educationRecords = getEducationRecords(lang);
+const focusAreas = c.about.focusAreas;
+const aboutFields = c.about.fields;
 ---
 
-<Base>
-  <Hero />
-  <StudioStrip />
+<Base lang={lang}>
+  <Hero lang={lang} />
+  <StudioStrip lang={lang} />
 
   <!-- 02 · ABOUT -->
-  <section class="section on-paper" id="about" aria-labelledby="about-title">
+  <section class="section on-paper section--diag section--diag--reverse section--diag--midnight" id="about" aria-labelledby="about-title">
     <div class="container">
       <SectionHeading
         index="02"
-        label="About — Personal profile"
-        title="Behind the"
-        titleItalic="lens."
+        label={c.about.label}
+        title={c.about.title}
+        titleItalic={c.about.titleItalic}
         id="about-title"
       />
 
@@ -68,51 +62,42 @@ const aboutFields = [
           <figure class="print album-main">
             <img
               src={`${base}/img/archive.webp`}
-              alt="Shelves and desk of a photographic archive with boxes, albums and printed photographs under warm light"
+              alt={c.about.archiveAlt}
               width="1392"
               height="752"
               loading="lazy"
               decoding="async"
             />
-            <figcaption><span>Archive 02</span><span>Archive room</span></figcaption>
+            <figcaption><span>{c.about.archiveFig[0]}</span><span>{c.about.archiveFig[1]}</span></figcaption>
           </figure>
           <figure class="print album-small">
             <img
               src={`${base}/img/camera.webp`}
-              alt="Analog camera, film rolls and printed copies on a wooden desk"
+              alt={c.about.cameraAlt}
               width="1184"
               height="880"
               loading="lazy"
               decoding="async"
             />
-            <figcaption><span>Detail</span><span>35 mm</span></figcaption>
+            <figcaption><span>{c.about.cameraFig[0]}</span><span>{c.about.cameraFig[1]}</span></figcaption>
           </figure>
         </div>
 
         <div class="about-copy" data-reveal style="--reveal-delay:120ms">
-          <p class="about-motto">Building secure systems. Exploring cybersecurity. Learning by doing.</p>
+          <p class="about-motto">{c.about.motto}</p>
           <p class="about-lead">
-            I'm <strong>Pol Gautier Alabarce</strong>, a Cybersecurity and Systems Administration
-            student focused on Blue Team operations.
+            {c.about.leadStart}<strong>{c.about.leadStrong}</strong>{c.about.leadEnd}
           </p>
-          <p>
-            I'm in the second year of the CFGS in Networked Computer Systems Administration (ASIR)
-            and currently doing an internship at Econocom in a Blue Team cybersecurity environment.
-            I'm interested in infrastructure security, Linux systems and networking, and in how
-            security monitoring, SIEM, endpoint protection and incident response work together.
-          </p>
-          <p>
-            I learn through infrastructure labs and hands-on experiments, and I'm exploring
-            automation and scripting. I document technical experiments, configurations and lessons
-            learned. I'm still building my professional path, one lab at a time.
-          </p>
+          <p>{c.about.p1}</p>
+          <p>{c.about.p2}</p>
+          <p>{c.about.p3}</p>
 
-          <ul class="tag-list focus-tags" aria-label="Areas of interest">
+          <ul class="tag-list focus-tags" aria-label={c.about.focusLabel}>
             {focusAreas.map((area) => <li class="tag">{area}</li>)}
           </ul>
 
           <div class="dossier-card">
-            <p class="mono dossier-label">File card — Pol Gautier Alabarce</p>
+            <p class="mono dossier-label">{c.about.fileCard}</p>
             <dl>
               {
                 aboutFields.map((field) => (
@@ -126,19 +111,39 @@ const aboutFields = [
           </div>
         </div>
       </div>
+
+      <div class="approach-sheet" data-reveal>
+        <div class="approach-head">
+          <p class="mono approach-code">{c.about.methodCode}</p>
+          <h3>{c.about.methodTitleStart}<em>{c.about.methodTitleEm}</em></h3>
+        </div>
+        <div class="approach-grid">
+          <div class="approach-copy">
+            <p class="approach-lead">{c.about.methodLead}</p>
+            <p>{c.about.methodText}</p>
+          </div>
+          <div class="approach-support">
+            <p class="mono col-label">{c.about.supportLabel}</p>
+            <ul class="approach-list">
+              {c.about.supportList.map((item) => <li>{item}</li>)}
+            </ul>
+          </div>
+        </div>
+        <p class="mono approach-note">{c.about.methodNote}</p>
+      </div>
     </div>
   </section>
 
   <!-- 03 · EXPERIENCE -->
-  <section class="section experience-section" id="experience" aria-labelledby="experience-title">
+  <section class="section experience-section section--diag section--diag--paper" id="experience" aria-labelledby="experience-title">
     <div class="container">
       <SectionHeading
         index="03"
-        label="Experience — Professional record"
-        title="Professional"
-        titleItalic="record."
+        label={c.experience.label}
+        title={c.experience.title}
+        titleItalic={c.experience.titleItalic}
         id="experience-title"
-        subtitle="Where I am learning how security operations work in a real environment. Only confirmed experience is published here."
+        subtitle={c.experience.subtitle}
       />
 
       {
@@ -146,7 +151,7 @@ const aboutFields = [
           <article class="record-card" data-reveal>
             <header class="record-head">
               <div>
-                <p class="mono record-code">{entry.code} / Internship</p>
+                <p class="mono record-code">{entry.code} / {c.experience.internship}</p>
                 <h3>{entry.role}</h3>
               </div>
               <p class="record-status"><span class="status">{entry.status}</span></p>
@@ -154,16 +159,16 @@ const aboutFields = [
 
             <dl class="record-meta">
               <div>
-                <dt class="mono meta-label">Organisation</dt>
+                <dt class="mono meta-label">{c.experience.organisation}</dt>
                 <dd>{entry.organisation}</dd>
               </div>
               <div>
-                <dt class="mono meta-label">Environment</dt>
+                <dt class="mono meta-label">{c.experience.environment}</dt>
                 <dd>{entry.environment}</dd>
               </div>
               <div>
-                <dt class="mono meta-label">Period</dt>
-                <dd>{entry.period} · ongoing learning</dd>
+                <dt class="mono meta-label">{c.experience.period}</dt>
+                <dd>{entry.period} · {c.experience.periodSuffix}</dd>
               </div>
             </dl>
 
@@ -171,7 +176,7 @@ const aboutFields = [
 
             <div class="record-grid">
               <div>
-                <p class="mono col-label">What I am learning and working with</p>
+                <p class="mono col-label">{c.experience.learningLabel}</p>
                 <ol class="learning-list">
                   {entry.learning.map((item, i) => (
                     <li>
@@ -186,8 +191,8 @@ const aboutFields = [
               </div>
 
               <aside class="record-aside">
-                <p class="mono col-label">Environment & tools</p>
-                <ul class="tag-list" aria-label="Technologies and workflows in the internship">
+                <p class="mono col-label">{c.experience.asideLabel}</p>
+                <ul class="tag-list" aria-label={c.experience.tagsAria}>
                   {entry.tags.map((tag) => <li class="tag">{tag}</li>)}
                 </ul>
                 <p class="record-note">{entry.note}</p>
@@ -200,120 +205,132 @@ const aboutFields = [
   </section>
 
   <!-- 04 · EDUCATION -->
-  <section class="section on-paper" id="education" aria-labelledby="education-title">
+  <section class="section on-paper section--diag section--diag--reverse section--diag--deep" id="education" aria-labelledby="education-title">
     <div class="container">
       <SectionHeading
         index="04"
-        label="Education — Academic record"
-        title="Academic"
-        titleItalic="record."
+        label={c.education.label}
+        title={c.education.title}
+        titleItalic={c.education.titleItalic}
         id="education-title"
+        subtitle={c.education.subtitle}
       />
 
       <div class="education-grid">
-        <article class="edu-sheet" data-reveal>
-          <header class="edu-head mono">
-            <span>{educationRecord.code} / Academic record</span>
-            <span class="edu-stamp">{educationRecord.status}</span>
-          </header>
+        <div class="edu-records">
+          {
+            educationRecords.map((record, index) => (
+              <article class="edu-sheet" data-reveal style={`--reveal-delay:${index * 100}ms`}>
+                <header class="edu-head mono">
+                  <span>{record.code} / {c.education.record}</span>
+                  <span class="edu-stamp">{record.status}</span>
+                </header>
 
-          <h3>{educationRecord.programme}</h3>
-          <p class="edu-original">{educationRecord.programmeOriginal}</p>
+                <h3>{record.programme}</h3>
+                {record.programmeOriginal && <p class="edu-original">{record.programmeOriginal}</p>}
 
-          <dl class="edu-rows">
-            <div>
-              <dt class="mono">Institution</dt>
-              <dd>{educationRecord.institution}</dd>
-            </div>
-            <div>
-              <dt class="mono">Programme</dt>
-              <dd>CFGS ASIR — Networked Computer Systems Administration</dd>
-            </div>
-            <div>
-              <dt class="mono">Level</dt>
-              <dd>{educationRecord.level}</dd>
-            </div>
-            <div>
-              <dt class="mono">Year</dt>
-              <dd>{educationRecord.year}</dd>
-            </div>
-            <div>
-              <dt class="mono">Status</dt>
-              <dd>{educationRecord.status}</dd>
-            </div>
-            <div>
-              <dt class="mono">Focus</dt>
-              <dd>{educationRecord.focus}</dd>
-            </div>
-          </dl>
+                <dl class="edu-rows">
+                  <div>
+                    <dt class="mono">{c.education.institution}</dt>
+                    <dd>{record.institution}</dd>
+                  </div>
+                  {record.level && (
+                    <div>
+                      <dt class="mono">{c.education.level}</dt>
+                      <dd>{record.level}</dd>
+                    </div>
+                  )}
+                  {record.dates && (
+                    <div>
+                      <dt class="mono">{c.education.dates}</dt>
+                      <dd>{record.dates}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt class="mono">{c.education.status}</dt>
+                    <dd>{record.status}</dd>
+                  </div>
+                  {record.focus && (
+                    <div>
+                      <dt class="mono">{c.education.focus}</dt>
+                      <dd>{record.focus}</dd>
+                    </div>
+                  )}
+                </dl>
 
-          <div class="edu-areas">
-            <p class="mono col-label">Programme areas</p>
-            <ul class="tag-list">
-              {educationRecord.areas.map((area) => <li class="tag">{area}</li>)}
-            </ul>
-          </div>
-        </article>
+                {record.areas && record.areas.length > 0 && (
+                  <div class="edu-areas">
+                    <p class="mono col-label">{c.education.areas}</p>
+                    <ul class="tag-list">
+                      {record.areas.map((area) => (
+                        <li class="tag">{area}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </article>
+            ))
+          }
+        </div>
 
         <aside class="edu-side" data-reveal style="--reveal-delay:120ms">
-          <p class="kicker">Record notes</p>
-          <h3>Training in progress.</h3>
+          <p class="kicker">{c.education.notesKicker}</p>
+          <h3>{c.education.notesTitle}</h3>
+          <p>{c.education.notes1}</p>
+          <p>{c.education.notes2}</p>
           <p>
-            This record covers the second year of CFGS ASIR at Institut Esteve Terradas i Illa.
-            It will be updated when the qualification is completed.
+            {c.education.notes3Start}<a href="#professional-development">{c.education.notes3Link}</a>{c.education.notes3End}
           </p>
-          <p>
-            No graduation date, grades or additional certifications are listed until they are
-            confirmed.
-          </p>
-          <p class="mono edu-note">REG-001 · Studio archive</p>
+          <p class="mono edu-note">{c.education.notesNote}</p>
         </aside>
       </div>
     </div>
   </section>
+
+  <ProfessionalDevelopment lang={lang} />
 
   <!-- 05 · TOOLKIT -->
   <section class="section on-paper toolkit-section" id="toolkit" aria-labelledby="toolkit-title">
     <div class="container">
       <SectionHeading
         index="05"
-        label="Toolkit — Technical inventory"
-        title="Technical"
-        titleItalic="inventory."
+        label={c.toolkit.label}
+        title={c.toolkit.title}
+        titleItalic={c.toolkit.titleItalic}
         id="toolkit-title"
-        subtitle="A clear split between the technologies I use and the ones I am starting to explore. Grouped by area, without levels or percentages."
+        subtitle={c.toolkit.subtitle}
       />
 
       <div data-reveal>
-        <SkillInventory />
+        <SkillInventory lang={lang} />
       </div>
     </div>
   </section>
 
   <!-- 06 · ARCHIVE -->
-  <section class="section archive-section" id="archive" aria-labelledby="archive-title">
+  <section class="section archive-section section--diag section--diag--paper" id="archive" aria-labelledby="archive-title">
     <div class="container">
       <SectionHeading
         index="06"
-        label="Projects — The archive"
-        title="The"
-        titleItalic="archive."
+        label={c.archive.label}
+        title={c.archive.title}
+        titleItalic={c.archive.titleItalic}
         id="archive-title"
-        subtitle="Personal projects, labs and homelab. Each file keeps a real technical story."
+        subtitle={c.archive.subtitle}
       />
 
       <div class="archive-top mono" data-reveal>
-        <span>EXP-001 — Special Collection</span>
-        <a href={`${base}/projects/`}>
-          Open the project archive <span aria-hidden="true">→</span>
+        <span>{c.archive.top}</span>
+        <a href={href('/projects/')}>
+          {c.archive.openArchive} <span aria-hidden="true">→</span>
         </a>
       </div>
 
-      <a class="archive-feature" href={`${base}/projects/sentinel/`} data-reveal aria-label="Project Sentinel — open the technical dossier">
+      <a class="archive-feature" href={href('/projects/sentinel/')} data-reveal aria-label={c.archive.featureAria}>
         <figure class="feature-still">
           <img
             src={`${base}/img/sentinel.webp`}
-            alt="Data centre corridor with blue lights and a red glow at the far end"
+            alt={c.archive.sentinelAlt}
             width="1392"
             height="752"
             loading="lazy"
@@ -324,17 +341,14 @@ const aboutFields = [
         <div class="feature-grid" aria-hidden="true"></div>
         <div class="feature-content">
           <div class="feature-top mono">
-            <span>EXP-001 — Special Collection</span>
+            <span>{c.archive.top}</span>
             <span class="feature-state"><span class="status">{sentinel.data.status}</span></span>
           </div>
           <div class="feature-bottom">
             <div class="feature-main">
-              <p class="mono feature-kicker">Restricted collection · Technical dossier</p>
-              <h3>Project <em>Sentinel</em></h3>
-              <p class="exp-desc">
-                Integrated SOC + SOAR + Kubernetes Security platform designed around Proxmox.
-                Collaborative project of four members, in development.
-              </p>
+              <p class="mono feature-kicker">{c.archive.featureKicker}</p>
+              <h3>{c.archive.featureTitle} <em>{c.archive.featureTitleEm}</em></h3>
+              <p class="exp-desc">{c.archive.featureDesc}</p>
               <ul class="tag-list">
                 <li class="tag">SOC</li>
                 <li class="tag">SOAR</li>
@@ -343,7 +357,7 @@ const aboutFields = [
               </ul>
             </div>
             <span class="feature-cta mono">
-              Open Sentinel dossier <span class="arrow" aria-hidden="true">→</span>
+              {c.archive.featureCta} <span class="arrow" aria-hidden="true">→</span>
             </span>
           </div>
         </div>
@@ -353,33 +367,44 @@ const aboutFields = [
         {
           otherProjects.map((project, i) => {
             const p = project.data;
+            const projectHref = href(`/projects/${slugFromId(project.id)}/`);
             return (
-              <article class="archive-card" data-reveal style={`--rot:${i % 2 === 0 ? '-1.4deg' : '1.2deg'};--reveal-delay:${i * 120}ms`}>
+              <article
+                class:list={['archive-card', { 'archive-card--warm': p.accent === 'warm' }]}
+                data-reveal
+                style={`--rot:${i % 2 === 0 ? '-1.4deg' : '1.2deg'};--reveal-delay:${i * 120}ms`}
+              >
                 <figure class="print archive-print">
                   {p.image && (
                     <img
                       src={`${base}${p.image}`}
                       alt={p.imageAlt}
-                      width="1440"
-                      height="900"
+                      width={p.imageWidth}
+                      height={p.imageHeight}
                       loading="lazy"
                       decoding="async"
                     />
                   )}
                   <figcaption>
                     <span>{p.code} — {p.category}</span>
-                    <span>Own project screenshot</span>
+                    <span>
+                      {p.repo
+                        ? c.archive.shotRepo
+                        : p.screenshots.length > 0
+                          ? c.archive.shotDemo
+                          : c.archive.shotDecorative}
+                    </span>
                   </figcaption>
                 </figure>
                 <div class="archive-card-body">
-                  <p class="mono file-code">{p.code} / Personal project · {p.status}</p>
-                  <h3><a href={`${base}/projects/${project.id}/`}>{p.name}</a></h3>
+                  <p class="mono file-code">{p.code} / {p.category} · {p.status}</p>
+                  <h3><a href={projectHref}>{p.name}</a></h3>
                   <p class="file-card-desc">{p.description}</p>
-                  <ul class="tag-list" aria-label={`Technologies in ${p.name}`}>
+                  <ul class="tag-list" aria-label={c.archive.techAria(p.name)}>
                     {p.tech.slice(0, 5).map((tech) => <li class="tag">{tech}</li>)}
                   </ul>
-                  <a class="feature-cta mono" href={`${base}/projects/${project.id}/`}>
-                    Open project file <span class="arrow" aria-hidden="true">→</span>
+                  <a class="feature-cta mono" href={projectHref}>
+                    {c.archive.openProject} <span class="arrow" aria-hidden="true">→</span>
                   </a>
                 </div>
               </article>
@@ -387,18 +412,15 @@ const aboutFields = [
           })
         }
 
-        <a class="archive-lab-card" href={`${base}/homelab/`} data-reveal aria-label="Homelab archive — learning by building">
+        <a class="archive-lab-card" href={href('/homelab/')} data-reveal aria-label={c.archive.labAria}>
           <div class="lab-card-top mono">
-            <span>HL — Homelab Series 01</span>
-            <span>{String(archiveLabs.length).padStart(2, '0')} documented labs</span>
+            <span>{c.archive.labTop}</span>
+            <span>{c.archive.labDocs(String(archiveLabs.length).padStart(2, '0'))}</span>
           </div>
           <div class="lab-card-body">
-            <p class="mono file-code">HL / Lab series</p>
-            <h3>Learning by <em>building.</em></h3>
-            <p class="file-card-desc">
-              Personal laboratories on storage, Linux, Windows, monitoring and networking.
-              Learning by building, breaking and understanding systems.
-            </p>
+            <p class="mono file-code">{c.archive.labCode}</p>
+            <h3>{c.archive.labTitleStart}<em>{c.archive.labTitleEm}</em></h3>
+            <p class="file-card-desc">{c.archive.labDesc}</p>
             <ol class="lab-card-list">
               {
                 archiveLabs.map((lab) => (
@@ -410,7 +432,7 @@ const aboutFields = [
               }
             </ol>
             <span class="feature-cta mono">
-              Open homelab archive <span class="arrow" aria-hidden="true">→</span>
+              {c.archive.labCta} <span class="arrow" aria-hidden="true">→</span>
             </span>
           </div>
         </a>
@@ -423,14 +445,14 @@ const aboutFields = [
     <div class="container">
       <SectionHeading
         index="07"
-        label="Sentinel — Special Collection"
-        title="Special"
-        titleItalic="collection."
+        label={c.sentinel.label}
+        title={c.sentinel.title}
+        titleItalic={c.sentinel.titleItalic}
         id="sentinel-heading"
-        subtitle="The main project in this portfolio. Four members, one shared flow from detection to evidence."
+        subtitle={c.sentinel.subtitle}
       />
     </div>
-    <SentinelCollection project={sentinel} />
+    <SentinelCollection project={sentinel} lang={lang} />
   </section>
 
   <!-- 08 · CONTACT -->
@@ -438,33 +460,30 @@ const aboutFields = [
     <div class="container">
       <SectionHeading
         index="08"
-        label="Contact — Leave a message"
-        title="Leave a"
-        titleItalic="message."
+        label={c.contact.label}
+        title={c.contact.title}
+        titleItalic={c.contact.titleItalic}
         id="contact-title"
       />
 
       <div class="contact-grid">
         <div class="contact-intro" data-reveal>
-          <p class="contact-lead">
-            The studio is open. For opportunities, collaboration or technical questions, write to
-            me by email or reach out on LinkedIn.
-          </p>
+          <p class="contact-lead">{c.contact.lead}</p>
           <figure class="print contact-print">
             <img
               src={`${base}/img/desk.webp`}
-              alt="Darkroom desk with printed copies, negatives, a magnifier and a clock under warm light"
+              alt={c.contact.deskAlt}
               width="1392"
               height="752"
               loading="lazy"
               decoding="async"
             />
-            <figcaption><span>Studio 001</span><span>Darkroom desk</span></figcaption>
+            <figcaption><span>{c.contact.fig[0]}</span><span>{c.contact.fig[1]}</span></figcaption>
           </figure>
-          <p class="mono contact-meta">Reply by Email · LinkedIn · GitHub · Discord</p>
+          <p class="mono contact-meta">{c.contact.meta}</p>
         </div>
 
-        <ContactLinks />
+        <ContactLinks lang={lang} />
       </div>
     </div>
   </section>
@@ -548,7 +567,7 @@ const aboutFields = [
     margin-top: var(--space-3);
     padding: var(--space-5);
     border: 1px solid var(--hairline-strong);
-    background: rgba(255, 250, 240, 0.35);
+    background: var(--paper-card);
   }
 
   .dossier-label {
@@ -585,6 +604,87 @@ const aboutFields = [
     margin: 0;
     font-size: var(--text-sm);
     color: var(--fg);
+  }
+
+  .approach-sheet {
+    margin-top: clamp(3rem, 6vw, 5rem);
+    padding: clamp(1.5rem, 4vw, 2.75rem);
+    border: 1px solid var(--hairline-strong);
+    border-top: 2px solid var(--accent);
+    background: var(--paper-card);
+  }
+
+  .approach-code {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .approach-head h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    font-weight: 500;
+    line-height: 1.05;
+  }
+
+  .approach-head h3 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .approach-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(1.75rem, 5vw, 4rem);
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .approach-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+  }
+
+  .approach-copy .approach-lead {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2.1vw, 1.55rem);
+    line-height: 1.25;
+    color: var(--fg);
+  }
+
+  .approach-support .col-label {
+    color: var(--fg-muted);
+  }
+
+  .approach-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    list-style: "-  ";
+    padding-left: 1rem;
+    color: var(--fg-soft);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+
+  .approach-list li::marker {
+    color: var(--accent);
+  }
+
+  .approach-note {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--hairline);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
   }
 
   /* Experience */
@@ -756,11 +856,17 @@ const aboutFields = [
     align-items: start;
   }
 
+  .edu-records {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
   .edu-sheet {
     padding: clamp(1.5rem, 4vw, 2.75rem);
     border: 1px solid var(--hairline-strong);
     border-radius: 2px;
-    background: rgba(255, 250, 240, 0.35);
+    background: var(--paper-card);
     box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.85);
   }
 
@@ -789,9 +895,10 @@ const aboutFields = [
   .edu-sheet h3 {
     margin-top: var(--space-5);
     font-family: var(--font-display);
-    font-size: clamp(1.9rem, 3.4vw, 2.7rem);
+    font-size: clamp(1.7rem, 2.9vw, 2.35rem);
     font-weight: 500;
-    line-height: 1.02;
+    line-height: 1.05;
+    text-wrap: balance;
   }
 
   .edu-original {
@@ -859,6 +966,16 @@ const aboutFields = [
     max-width: 30rem;
     color: var(--fg-soft);
     font-size: var(--text-sm);
+  }
+
+  .edu-side a {
+    color: var(--fg);
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.22em;
+  }
+
+  .edu-side a:hover {
+    color: var(--accent);
   }
 
   .edu-side .edu-note {
@@ -1258,6 +1375,24 @@ const aboutFields = [
     transform: scale(1.035);
   }
 
+  .archive-card--warm .archive-print {
+    border-top: 2px solid var(--warm-wood);
+  }
+
+  .archive-card--warm .archive-print img {
+    aspect-ratio: 1919 / 1079;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .archive-card--warm:hover .archive-print img {
+    transform: none;
+  }
+
+  .archive-card--warm .archive-print figcaption {
+    flex-wrap: wrap;
+  }
+
   .archive-card-body {
     display: flex;
     flex-direction: column;
@@ -1272,7 +1407,16 @@ const aboutFields = [
     color: var(--time-blue-soft);
   }
 
-  .archive-card:nth-child(1) .file-code {
+  .archive-card:nth-child(1) .file-code,
+  .archive-card--warm .file-code {
+    color: var(--warm-wood);
+  }
+
+  .archive-card--warm .archive-card-body h3 a:hover {
+    color: var(--warm-wood);
+  }
+
+  .archive-card--warm .feature-cta .arrow {
     color: var(--warm-wood);
   }
 
@@ -1349,6 +1493,7 @@ const aboutFields = [
 
   @media (max-width: 960px) {
     .about-grid,
+    .approach-grid,
     .education-grid,
     .contact-grid {
       grid-template-columns: minmax(0, 1fr);

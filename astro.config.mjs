@@ -23,7 +23,15 @@ function externalLinks() {
 export default defineConfig({
   site: 'https://polodemanzana.github.io',
   base: '/',
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      filter: (page) => !/\/404(?:\.html)?\/?$/.test(page),
+      i18n: {
+        defaultLocale: 'en',
+        locales: { en: 'en', es: 'es' },
+      },
+    }),
+  ],
   markdown: {
     shikiConfig: { theme: 'github-dark-dimmed' },
     rehypePlugins: [externalLinks],

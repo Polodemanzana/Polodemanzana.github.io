@@ -1,0 +1,25 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import ProjectDetail from '../../projects/[slug].astro';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const projects = await getCollection('projects');
+  return projects
+    .filter((project) => project.id.startsWith('es/'))
+    .filter((project) => !project.data.draft)
+    .filter((project) => project.id !== 'es/sentinel' && project.id !== 'es/obranta')
+    .map((project) => ({
+      params: { slug: project.id.replace(/^es\//, '') },
+      props: { project },
+    }));
+};
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { project } = Astro.props;
+---
+
+<ProjectDetail project={project} lang="es" />

@@ -1,42 +1,51 @@
 ---
 import { SITE } from '../config';
+import { localizePath, type Lang } from '../i18n/config';
+import { ui } from '../i18n/ui';
 
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const t = ui[lang].footer;
 const year = new Date().getFullYear();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (path: string) => `${base}${localizePath(lang, path)}`;
+const indexLinks = t.index.map((link) => ({ ...link, href: href(link.href) }));
+const archiveLinks = t.archive.map((link) => ({ ...link, href: href(link.href) }));
+const siteLinks = t.thisSite.map((link) => ({ ...link, href: href(link.href) }));
 ---
 
 <footer class="site-footer">
   <div class="container">
     <div class="footer-top">
-      <p class="footer-kicker mono">Time / Archive — Studio 001</p>
+      <p class="footer-kicker mono">{t.kicker}</p>
       <p class="footer-wordmark">
         Pol Gautier <em>Alabarce<span class="dot">.</span></em>
       </p>
-      <p class="footer-role mono">Cybersecurity · Blue Team · Infrastructure</p>
+      <p class="footer-role mono">{t.role}</p>
     </div>
 
     <div class="footer-grid">
-      <nav aria-label="Studio sections">
-        <p class="kicker">Index</p>
+      <nav aria-label={t.indexNav}>
+        <p class="kicker">{t.indexTitle}</p>
         <ul class="footer-links">
-          <li><a href={`${base}/#studio`}>The studio</a></li>
-          <li><a href={`${base}/#about`}>About</a></li>
-          <li><a href={`${base}/#experience`}>Experience</a></li>
-          <li><a href={`${base}/#education`}>Education</a></li>
+          {indexLinks.map((link) => (
+            <li><a href={link.href}>{link.label}</a></li>
+          ))}
         </ul>
       </nav>
-      <nav aria-label="Archive sections">
-        <p class="kicker">Archive</p>
+      <nav aria-label={t.archiveNav}>
+        <p class="kicker">{t.archiveTitle}</p>
         <ul class="footer-links">
-          <li><a href={`${base}/#toolkit`}>Toolkit</a></li>
-          <li><a href={`${base}/projects/`}>Project archive</a></li>
-          <li><a href={`${base}/homelab/`}>Homelab</a></li>
-          <li><a href={`${base}/#sentinel`}>Project Sentinel</a></li>
-          <li><a href={`${base}/#contact`}>Contact</a></li>
+          {archiveLinks.map((link) => (
+            <li><a href={link.href}>{link.label}</a></li>
+          ))}
         </ul>
       </nav>
-      <nav aria-label="Channels">
-        <p class="kicker">Channels</p>
+      <nav aria-label={t.channelsNav}>
+        <p class="kicker">{t.channelsTitle}</p>
         <ul class="footer-links">
           <li><a href={SITE.links.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
           <li><a href={SITE.links.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>
@@ -44,12 +53,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </ul>
       </nav>
       <div>
-        <p class="kicker">This site</p>
+        <p class="kicker">{t.thisSiteTitle}</p>
         <ul class="footer-links">
-          <li><a href={`${base}/writeups/`}>Field Notes</a></li>
-          <li><a href={`${base}/projects/sentinel/`}>Sentinel dossier</a></li>
+          {siteLinks.map((link) => (
+            <li><a href={link.href}>{link.label}</a></li>
+          ))}
           {SITE.links.portfolioRepo && (
-            <li><a href={SITE.links.portfolioRepo} target="_blank" rel="noopener noreferrer">Code on GitHub ↗</a></li>
+            <li><a href={SITE.links.portfolioRepo} target="_blank" rel="noopener noreferrer">{t.repoLabel} ↗</a></li>
           )}
         </ul>
       </div>
@@ -57,7 +67,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     <div class="footer-bottom mono">
       <span>© {year} {SITE.fullName}</span>
-      <span>Time / Archive · Personal portfolio</span>
+      <span>{t.bottom}</span>
     </div>
   </div>
 </footer>
